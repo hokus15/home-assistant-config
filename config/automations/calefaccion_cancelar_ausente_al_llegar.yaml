@@ -4,13 +4,12 @@
   mode: single
   triggers:
     - trigger: state
-      # Keep aligned with group.invitado_y_familia in packages/presence.yaml.
+      # Keep aligned with group.familia in packages/presence.yaml.
       entity_id:
         - person.jordi
         - person.geni
         - person.carlos
         - person.coque
-        - person.invitado
       to: home
   conditions:
     - condition: state

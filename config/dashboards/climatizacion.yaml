@@ -132,7 +132,7 @@ views:
         columns: 3
         state_color: true
         entities:
-          - entity: group.invitado_y_familia
+          - entity: group.familia
             name: Familia
             tap_action:
               action: more-info

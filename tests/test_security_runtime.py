@@ -122,7 +122,6 @@ async def run():
             hass.states.async_set('person.test', 'home')
             hass.states.async_set('group.familia', 'home', {'entity_id': ['person.test']})
             hass.states.async_set('calendar.asistente_hogar', 'off')
-            hass.states.async_set('switch.guest_mode', 'off')
             await hass.async_start()
             await hass.async_block_till_done()
             assert hass.states.get('input_boolean.alarma_inicializada').state == 'on'
@@ -251,15 +250,11 @@ async def run():
             await hass.async_block_till_done()
             assert hass.states.get('binary_sensor.alarma_ocupacion').state == 'on'
             assert context()['mode'] == 'armed_night', context()
-            # Guest mode and the calendar independently prevent away mode.
+            # The housekeeper calendar prevents away mode without family present.
             messages.clear()
-            hass.states.async_set('switch.guest_mode', 'on')
+            hass.states.async_set('calendar.asistente_hogar', 'on')
             hass.states.async_set('person.test', 'not_home')
             hass.states.async_set('group.familia', 'not_home', {'entity_id': ['person.test']})
-            await hass.async_block_till_done()
-            assert context()['mode'] == 'armed_night', context()
-            hass.states.async_set('calendar.asistente_hogar', 'on')
-            hass.states.async_set('switch.guest_mode', 'off')
             await hass.async_block_till_done()
             assert context()['mode'] == 'armed_night', context()
             hass.states.async_set('calendar.asistente_hogar', 'off')

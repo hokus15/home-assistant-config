@@ -18,7 +18,7 @@ ACTIVE = 'binary_sensor.recibidor_termostato_activo'
 TEMPERATURE = 'sensor.recibidor_temperatura'
 TARGET = 'sensor.recibidor_termostato_temperatura_objetivo'
 PERMISSION = 'input_boolean.calefaccion_temporada_activo'
-PRESENCE = 'group.invitado_y_familia'
+PRESENCE = 'group.familia'
 EFFECTIVE_PRESENCE = 'binary_sensor.calefaccion_presencia'
 HOLIDAY = 'switch.holiday'
 CONTROL_STATE = 'sensor.calefaccion_estado'
@@ -632,7 +632,7 @@ class HeatingTemplates(unittest.TestCase):
         presence = yaml.safe_load((ROOT / 'config/packages/presence.yaml').read_text(encoding='utf-8'))
         trigger_config = ARRIVAL['triggers'][0]
         self.assertEqual(set(trigger_config['entity_id']),
-                         set(presence['group']['invitado_y_familia']['entities']))
+                         set(presence['group']['familia']['entities']))
         self.assertEqual(trigger_config['to'], 'home')
         self.states[MANUAL_ABSENCE] = 'on'
         for previous, expected in [('not_home', True), ('Trabajo', True), ('home', False),

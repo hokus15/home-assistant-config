@@ -1,7 +1,7 @@
 - alias: 'Presence - Family - Someone at home and sun is set'
   trigger:
     platform: state
-    entity_id: group.invitado_y_familia
+    entity_id: group.familia
     to: 'home'
   condition:
     condition: sun

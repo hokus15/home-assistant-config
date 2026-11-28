@@ -4,7 +4,6 @@ recorder:
       - person
     entities:
       - group.familia
-      - group.invitado_y_familia
       - group.todos
       - switch.google_home_occupancy
       - binary_sensor.withings_in_bed_jm
@@ -17,33 +16,15 @@ group:
       - person.carlos
       - person.coque
 
-  invitado_y_familia:
-    entities:
-      - person.jordi
-      - person.geni
-      - person.carlos
-      - person.coque
-      - person.invitado
-
   # This group contains all the possible persons that can be at home or not.
-  # Includes all family members, guests and the homekeeper
+  # Includes all family members and the homekeeper
   todos:
     entities:
       - person.jordi
       - person.geni
       - person.carlos
       - person.coque
-      - person.invitado
       - person.asistente_hogar
-
-input_number:
-  # Number of minutes to keep the guest mode on
-  guest_mode_minutes:
-    name: Minutos invitado
-    initial: 180
-    min: 0
-    max: 1440
-    step: 5
 
 mqtt:
   device_tracker:
@@ -56,17 +37,9 @@ mqtt:
 
   switch:
     - name: "holiday"
+      unique_id: holiday
       state_topic: "home/switch/holiday"
       command_topic: "home/switch/holiday"
-      payload_on: "ON"
-      payload_off: "OFF"
-      optimistic: false
-      qos: 0
-      retain: true
-
-    - name: "guest_mode"
-      state_topic: "home/switch/guest_mode"
-      command_topic: "home/switch/guest_mode"
       payload_on: "ON"
       payload_off: "OFF"
       optimistic: false
@@ -86,6 +59,7 @@ mqtt:
 template:
   - sensor:
     - name: next_holiday_mode_start
+      unique_id: next_holiday_mode_start
       state: >-
           {%- if state_attr('calendar.vacaciones','start_time') is not none %}
               {{ as_timestamp(states.calendar.vacaciones.attributes.start_time)|timestamp_custom("%d/%m/%Y %H:%M:%S") }}
@@ -94,6 +68,7 @@ template:
           {%- endif %}
 
     - name: next_holiday_mode_end
+      unique_id: next_holiday_mode_end
       state: >-
           {%- if state_attr('calendar.vacaciones','end_time') is not none %}
               {{ as_timestamp(states.calendar.vacaciones.attributes.end_time)|timestamp_custom("%d/%m/%Y %H:%M:%S") }}
@@ -110,9 +85,3 @@ template:
           {% else %}
             {{ [] }}
           {% endif %}
-
-  - device_tracker:
-      - name: "Invitado"
-        unique_id: invitado
-        in_zones: >
-          {{ ['zone.home'] if is_state('switch.guest_mode', 'on') else [] }}

@@ -204,7 +204,7 @@ template:
         # An unknown result cancels any pending absence delay rather than counting
         # missing presence data as time away. Arrivals have no delay.
         state: >-
-          {% set presence = states('group.invitado_y_familia') %}
+          {% set presence = states('group.familia') %}
           {{ true if presence == 'home' else false if presence == 'not_home' else none }}
         delay_off: "00:05:00"
 
@@ -304,7 +304,7 @@ template:
           {% elif is_state('input_boolean.calefaccion_ausente_manual', 'on') %}
             ausente
           {% elif not is_state('input_boolean.calefaccion_ausente_manual', 'off')
-              or states('group.invitado_y_familia') not in ['home', 'not_home']
+              or states('group.familia') not in ['home', 'not_home']
               or states('binary_sensor.calefaccion_presencia') not in ['on', 'off'] %}
             sin_datos
           {% elif is_state('binary_sensor.calefaccion_presencia', 'off') %}

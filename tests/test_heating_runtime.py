@@ -42,7 +42,7 @@ async def manual_absence_runtime(package):
             # Jordi remains home for the entire test, simulating a stuck tracker.
             for member in members:
                 hass.states.async_set(member, 'home' if member == 'person.jordi' else 'not_home')
-            hass.states.async_set('group.invitado_y_familia', 'home', {'entity_id': members})
+            hass.states.async_set('group.familia', 'home', {'entity_id': members})
             hass.states.async_set('switch.holiday', 'off')
             hass.states.async_set('schedule.calefaccion', 'on', {'perfil': 'confort'})
             hass.states.async_set('climate.recibidor_termostato', 'heat',
@@ -86,9 +86,9 @@ async def manual_absence_runtime(package):
                 await change('person.geni', state)
                 await change('person.geni', 'home')
                 assert hass.states.is_state(MANUAL_ABSENCE, 'on'), 'Recovery is not arrival'
-            hass.states.async_remove('person.invitado')
+            hass.states.async_remove('person.coque')
             await hass.async_block_till_done()
-            await change('person.invitado', 'home')
+            await change('person.coque', 'home')
             assert hass.states.is_state(MANUAL_ABSENCE, 'on'), 'Initial discovery is not arrival'
 
             await change('person.carlos', 'home')
@@ -96,10 +96,11 @@ async def manual_absence_runtime(package):
             assert hass.states.is_state(FUNCTION_MODE, 'auto'), 'Arrival must select auto, not previous manual mode'
             assert hass.states.is_state('sensor.calefaccion_estado', 'confort')
             assert float(hass.states.get('sensor.calefaccion_temperatura_objetivo').state) == 19
-            assert hass.states.is_state('group.invitado_y_familia', 'home')
+            assert hass.states.is_state('group.familia', 'home')
 
             # Without a manual override, arrivals must not change manual/off modes.
             await call('input_select', 'select_option', entity_id=FUNCTION_MODE, option='off')
+            await change('person.coque', 'not_home')
             await change('person.coque', 'home')
             assert hass.states.is_state(FUNCTION_MODE, 'off')
             await call('input_boolean', 'turn_on', entity_id=MANUAL_ABSENCE)

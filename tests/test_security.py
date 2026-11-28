@@ -22,6 +22,34 @@ def transition(previous=None, command='presence', occupancy='on', now=1000, cuto
 
 
 class AlarmRules(unittest.TestCase):
+    def test_occupancy_uses_family_and_housekeeper_and_preserves_missing_data(self):
+        package = yaml.load((ROOT / 'config/packages/seguridad_alarma.yaml').read_text(encoding='utf-8'),
+                            Loader=yaml.BaseLoader)
+        sensor = next(s for s in package['template'][0]['binary_sensor']
+                      if s['unique_id'] == 'alarma_ocupacion')
+        for family, member, calendar, occupied, available in [
+            ('home', 'home', 'off', True, True),
+            ('not_home', 'not_home', 'on', True, True),
+            ('not_home', 'not_home', 'off', False, True),
+            ('not_home', 'unknown', 'off', False, False),
+            ('not_home', 'unavailable', 'off', False, False),
+            ('not_home', 'not_home', 'unavailable', False, False),
+            ('unknown', 'unknown', 'off', False, False),
+            ('unknown', 'unknown', 'on', True, True),
+            ('home', 'home', 'unavailable', True, True),
+        ]:
+            with self.subTest(family=family, member=member, calendar=calendar):
+                states = {'group.familia': family, 'person.test': member,
+                          'calendar.asistente_hogar': calendar}
+                context = {
+                    'states': lambda entity: states.get(entity, 'unknown'),
+                    'is_state': lambda entity, value: states.get(entity) == value,
+                    'has_value': lambda entity: states.get(entity, 'unknown') not in ['unknown', 'unavailable'],
+                    'state_attr': lambda entity, attr: ['person.test'] if (entity, attr) == ('group.familia', 'entity_id') else None,
+                }
+                self.assertEqual(ENV.from_string(sensor['state']).render(**context).strip(), str(occupied))
+                self.assertEqual(ENV.from_string(sensor['availability']).render(**context).strip(), str(available))
+
     def test_night_arrivals_and_morning(self):
         night = transition(command='arm_night')['context']
         self.assertEqual(transition(night)['context']['mode'], 'armed_night')
