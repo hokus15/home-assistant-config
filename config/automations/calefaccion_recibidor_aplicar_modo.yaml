@@ -77,15 +77,15 @@
         name: Calefacción
         message: >-
           {% set reasons = {
-            'apagado': 'Apagada porque has seleccionado el modo apagado.',
-            'fuera_temporada': 'Apagada porque la calefacción está deshabilitada por temporada.',
-            'vacaciones': 'Temperatura ajustada a ' ~ desired_setpoint ~ ' °C porque el modo vacaciones está activado.',
-            'ausente': 'Temperatura ajustada a ' ~ desired_setpoint ~ ' °C según el perfil ausente.',
-            'manual': 'Temperatura ajustada a ' ~ desired_setpoint ~ ' °C según tu selección manual.',
-            'eco': 'Temperatura ajustada a ' ~ desired_setpoint ~ ' °C según el perfil eco del horario.',
-            'normal': 'Temperatura ajustada a ' ~ desired_setpoint ~ ' °C según el perfil normal del horario.',
-            'confort': 'Temperatura ajustada a ' ~ desired_setpoint ~ ' °C según el perfil confort del horario.',
-            'caliente': 'Temperatura ajustada a ' ~ desired_setpoint ~ ' °C según el perfil caliente del horario.'
+            'apagado': 'Apagada manualmente',
+            'fuera_temporada': 'Apagada · Fuera de temporada',
+            'vacaciones': 'Vacaciones · Consigna ' ~ desired_setpoint ~ ' °C',
+            'ausente': 'Ausente · Consigna ' ~ desired_setpoint ~ ' °C',
+            'manual': 'Manual · Consigna ' ~ desired_setpoint ~ ' °C',
+            'eco': 'Eco · Consigna ' ~ desired_setpoint ~ ' °C',
+            'normal': 'Normal · Consigna ' ~ desired_setpoint ~ ' °C',
+            'confort': 'Confort · Consigna ' ~ desired_setpoint ~ ' °C',
+            'caliente': 'Caliente · Consigna ' ~ desired_setpoint ~ ' °C'
           } %}
           {{ reasons[control_state] }}
         entity_id: climate.recibidor_termostato

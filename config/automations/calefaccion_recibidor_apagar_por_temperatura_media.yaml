@@ -48,7 +48,7 @@
     - action: logbook.log
       data:
         name: Calefacción
-        message: "Deshabilitada porque la temperatura media de casa en las últimas 24 horas supera los {{ states('input_number.calefaccion_temporada_temperatura_desactivar') }} °C."
+        message: "Fin de temporada · Media 24 h superior a {{ states('input_number.calefaccion_temporada_temperatura_desactivar') }} °C"
         entity_id: input_boolean.calefaccion_temporada_activo
     - action: notify.send_message
       target:
