@@ -15,11 +15,20 @@ recorder:
       - binary_sensor.salon_puerta_piscina
       - binary_sensor.despacho_ventana
       - binary_sensor.caseta_camara_movimiento
+      - binary_sensor.piscina_movimiento
+      - binary_sensor.piscina_persona
+      - binary_sensor.piscina_animal
+      - binary_sensor.piscina_vehiculo
+      - binary_sensor.entrada_movimiento
+      - binary_sensor.entrada_persona
+      - binary_sensor.entrada_animal
+      - binary_sensor.entrada_vehiculo
 
       - switch.recibidor_camara_deteccion_movimiento_activa
       - switch.salon_camara_deteccion_movimiento_activa
       - switch.cocina_camara_deteccion_movimiento_activa
       - switch.piscina_subida_ftp
+      - switch.entrada_subida_ftp
       - switch.barbacoa_camara_deteccion_movimiento_activa
 
       - group.seguridad

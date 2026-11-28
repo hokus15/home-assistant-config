@@ -94,7 +94,7 @@ class AlarmRules(unittest.TestCase):
     def test_registered_camera_paths_and_source_formats(self):
         cameras = yaml.safe_load((ROOT / 'config/seguridad/camaras.yaml').read_text(encoding='utf-8'))
         expected = {
-            'entrada': ('/media/camera/puerta_principal', 'mp4'),
+            'entrada': ('/media/camera/entrada', 'mp4'),
             'cocina': ('/media/camera/C1_00626E8305E1', 'mkv'),
             'recibidor': ('/media/camera/C1_00626E615161', 'mkv'),
             'piscina': ('/media/camera/piscina', 'mp4'),

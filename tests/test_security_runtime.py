@@ -304,10 +304,9 @@ async def run():
             interior = registry.async_get_or_create('camera', 'test', 'salon', suggested_object_id='salon')
             registry.async_update_entity(interior.entity_id, labels={night_recording})
             hass.states.async_set(interior.entity_id, 'idle', {'friendly_name': 'Cámara salón'})
-            for name in ['entrada', 'caseta']:
-                native = registry.async_get_or_create('camera', 'test', name, suggested_object_id=name)
-                registry.async_update_entity(native.entity_id, labels={night})
-                hass.states.async_set(native.entity_id, 'idle', {'friendly_name': name})
+            native = registry.async_get_or_create('camera', 'test', 'caseta', suggested_object_id='caseta')
+            registry.async_update_entity(native.entity_id, labels={night})
+            hass.states.async_set(native.entity_id, 'idle', {'friendly_name': 'caseta'})
             await hass.async_block_till_done()
             assert template.Template("{{ 'camera.recibidor' in label_entities('alarma_modo_noche') }}", hass).async_render() is True
             assert template.Template("{{ 'camera.salon' in label_entities('alarma_grabacion_noche') }}", hass).async_render() is True
@@ -342,7 +341,6 @@ async def run():
                 '/media/camera/C1_00626E615161/failed.mkv',
                 '/media/camera/C1_00626E615161/good.mkv',
                 '/media/camera/C1_00626E615161/photo.jpg',
-                '/media/camera/puerta_principal/netatmo.mp4',
                 '/media/aqara_video/lumi3.99aa9fe51953f04f/aqara.mp4',
                 '/media/camera/C1_00626E615161/send_failed.jpg',
             ]):
@@ -351,13 +349,13 @@ async def run():
             file_event('/media/camera/C1_00626E615161/good.mp4')
             file_event('/media/camera/unknown/ignored.mkv', native=True)
             file_event('/media/camera/C1_00626E615161/not_closed.mkv', event_type='created')
-            await wait_for_reservations(7)
+            await wait_for_reservations(6)
             # Positive control for the SAME interior camera: adding the alarm
             # label must route its next recording to Telegram. The earlier one
             # must retain its silent classification despite this label change.
             registry.async_update_entity(interior.entity_id, labels={night})
             file_event('/media/camera/FoscamCamera_00626ED836A9/salon_alert.mkv', native=True)
-            await wait_for_reservations(8)
+            await wait_for_reservations(7)
             # Eligibility was captured before disarming; new recordings are ignored.
             await command('disarm')
             file_event('/media/camera/C1_00626E615161/after_disarm.mkv')
@@ -374,8 +372,8 @@ async def run():
             assert delivered_at and all(t - started >= 14.9 for t in delivered_at), delivered_at
             videos = [m for m in messages if m.get('file', '').endswith('.mp4')]
             assert len([m for m in messages if m.get('file', '').endswith('.jpg')]) == 1, messages
-            assert len(videos) == 4 and {m['caption'] for m in videos} == {'🚨 Movimiento detectado: Cámara recibidor', '🚨 Movimiento detectado: entrada', '🚨 Movimiento detectado: caseta', '🚨 Movimiento detectado: Cámara salón'}, messages
-            assert {Path(m['file']).name for m in videos} == {'good.mp4', 'netatmo.mp4', 'aqara.mp4', 'salon_alert.mp4'}, messages
+            assert len(videos) == 3 and {m['caption'] for m in videos} == {'🚨 Movimiento detectado: Cámara recibidor', '🚨 Movimiento detectado: caseta', '🚨 Movimiento detectado: Cámara salón'}, messages
+            assert {Path(m['file']).name for m in videos} == {'good.mp4', 'aqara.mp4', 'salon_alert.mp4'}, messages
             assert len(failed_uploads) == 1, failed_uploads
             assert sorted(m['message'] for m in messages if 'message' in m) == sorted([
                 '🔓 Alarma desarmada manualmente.',
@@ -384,82 +382,84 @@ async def run():
             ]), messages
             assert hass.states.get('alarm_control_panel.home').state == 'disarmed'
 
-            # Reolink uses camera labels even when its person sensor has no labels.
-            pool = registry.async_get_or_create('camera', 'test', 'piscina', suggested_object_id='piscina')
-            registry.async_update_entity(pool.entity_id, labels={night})
-            hass.states.async_set(pool.entity_id, 'idle', {'friendly_name': 'Piscina'})
-            person = detector('piscina_persona', [], 'motion')
-            await command('arm_night')
-            assert hass.states.get('switch.piscina_subida_ftp').state == 'on'
-            messages.clear()
+            for name in ['piscina', 'entrada']:
+                # Reolink uses camera labels even when its person sensor has no labels.
+                reolink = registry.async_get_or_create('camera', 'test', name, suggested_object_id=name)
+                registry.async_update_entity(reolink.entity_id, labels={night})
+                hass.states.async_set(reolink.entity_id, 'idle', {'friendly_name': name.capitalize()})
+                person = detector(f'{name}_persona', [], 'motion')
+                await command('arm_night')
+                assert hass.states.get(f'switch.{name}_subida_ftp').state == 'on'
+                messages.clear()
 
-            async def person_event():
-                hass.states.async_set(person, 'off')
-                hass.states.async_set(person, 'on')
+                async def person_event():
+                    hass.states.async_set(person, 'off')
+                    hass.states.async_set(person, 'on')
+                    await hass.async_block_till_done()
+
+                def pending_people():
+                    return dict(hass.states.get('sensor.alarma_personas_pendientes').attributes.get('entries', {}))
+
+                file_event(f'/media/camera/{name}/2026/no_person.mp4', native=True)
                 await hass.async_block_till_done()
+                assert not messages and not pending_people(), messages
+                await person_event()
+                first_pending = pending_people()
+                assert list(first_pending) == [f'camera.{name}'], first_pending
+                assert not messages, messages
+                await person_event()
+                assert pending_people() == first_pending
+                file_event(f'/media/camera/{name}/2026/photo.jpg')
+                file_event('/media/camera/unknown/other.mp4')
+                file_event(f'/media/camera/{name}/2026/no_person.mp4')
+                await hass.async_block_till_done()
+                assert pending_people() == first_pending and not messages
+                video = f'/media/camera/{name}/2026/{name}_00_20261114141630.mp4'
+                file_event(video, native=True)
+                file_event(video)
+                async with asyncio.timeout(20):
+                    while not any(m.get('file') == video for m in messages):
+                        await asyncio.sleep(0.05)
+                await hass.async_block_till_done()
+                assert len(messages) == 1 and messages[0]['caption'] == f'🚨 Persona detectada: {name.capitalize()}', messages
+                assert not pending_people()
+                # A duplicate from an earlier upload cannot consume a fresh pending alert.
+                await person_event()
+                file_event(video)
+                await hass.async_block_till_done()
+                assert pending_people() and len(messages) == 1
+                await command('exclude', detector=f'camera.{name}')
+                assert not pending_people()
+                assert hass.states.get(f'switch.{name}_subida_ftp').state == 'off'
+                await person_event()
+                assert not pending_people()
 
-            def pending_people():
-                return dict(hass.states.get('sensor.alarma_personas_pendientes').attributes.get('entries', {}))
-
-            file_event('/media/camera/piscina/2026/no_person.mp4', native=True)
-            await hass.async_block_till_done()
-            assert not messages and not pending_people(), messages
-            await person_event()
-            first_pending = pending_people()
-            assert list(first_pending) == ['camera.piscina'], first_pending
-            assert not messages, messages
-            await person_event()
-            assert pending_people() == first_pending
-            file_event('/media/camera/piscina/2026/photo.jpg')
-            file_event('/media/camera/unknown/other.mp4')
-            file_event('/media/camera/piscina/2026/no_person.mp4')
-            await hass.async_block_till_done()
-            assert pending_people() == first_pending and not messages
-            video = '/media/camera/piscina/2026/Piscina_00_20261114141630.mp4'
-            file_event(video, native=True)
-            file_event(video)
-            async with asyncio.timeout(20):
-                while not any(m.get('file') == video for m in messages):
-                    await asyncio.sleep(0.05)
-            await hass.async_block_till_done()
-            assert len(messages) == 1 and messages[0]['caption'] == '🚨 Persona detectada: Piscina', messages
-            assert not pending_people()
-            # A duplicate from an earlier upload cannot consume a fresh pending alert.
-            await person_event()
-            file_event(video)
-            await hass.async_block_till_done()
-            assert pending_people() and len(messages) == 1
-            await command('exclude', detector='camera.piscina')
-            assert not pending_people()
-            assert hass.states.get('switch.piscina_subida_ftp').state == 'off'
-            await person_event()
-            assert not pending_people()
-
-            await command('arm_night')
-            await person_event()
-            await command('pause', minutes=30)
-            assert not pending_people()
-            assert hass.states.get('switch.piscina_subida_ftp').state == 'off'
-            await command('arm_night')
-            await person_event()
-            expiring = pending_people()
-            expiring['camera.piscina'] = {**expiring['camera.piscina'],
-                                        'expires_at': dt_util.utcnow().timestamp() - 1}
-            hass.bus.async_fire('seguridad_personas_guardar', {'revision': 'expire-test', 'entries': expiring})
-            await hass.async_block_till_done()
-            messages.clear()
-            await hass.services.async_call('script', 'seguridad_gestionar_personas',
-                                          {'command': 'refresh'}, blocking=True)
-            await hass.async_block_till_done()
-            assert len(messages) == 1 and 'No se recibió el vídeo' in messages[0].get('message', ''), messages
-            assert not pending_people()
-            file_event('/media/camera/piscina/2026/late.mp4')
-            await hass.async_block_till_done()
-            assert len(messages) == 1, messages
-            await person_event()
-            await command('disarm')
-            assert not pending_people()
-            print('PASS: person-gated videos, grouped edges, duplicate uploads, timeout and camera exclusions/pauses')
+                await command('arm_night')
+                await person_event()
+                await command('pause', minutes=30)
+                assert not pending_people()
+                assert hass.states.get(f'switch.{name}_subida_ftp').state == 'off'
+                await command('arm_night')
+                await person_event()
+                expiring = pending_people()
+                expiring[f'camera.{name}'] = {**expiring[f'camera.{name}'],
+                                            'expires_at': dt_util.utcnow().timestamp() - 1}
+                hass.bus.async_fire('seguridad_personas_guardar', {'revision': 'expire-test', 'entries': expiring})
+                await hass.async_block_till_done()
+                messages.clear()
+                await hass.services.async_call('script', 'seguridad_gestionar_personas',
+                                              {'command': 'refresh'}, blocking=True)
+                await hass.async_block_till_done()
+                assert len(messages) == 1 and 'No se recibió el vídeo' in messages[0].get('message', ''), messages
+                assert not pending_people()
+                file_event(f'/media/camera/{name}/2026/late.mp4')
+                await hass.async_block_till_done()
+                assert len(messages) == 1, messages
+                await person_event()
+                await command('disarm')
+                assert not pending_people()
+                assert hass.states.get(f'switch.{name}_subida_ftp').state == 'off'
+                print(f'PASS ({name}): person-gated videos, grouped edges, duplicate uploads, timeout and camera exclusions/pauses')
 
             await command('arm_night')
             await command('exclude', detector=door)

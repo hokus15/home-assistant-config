@@ -37,9 +37,11 @@ cocina:
   detection_control: switch.cocina_camara_deteccion_movimiento_activa
 entrada:
   camera_entity: camera.entrada
+  person_sensor: binary_sensor.entrada_persona
   video_format: mp4
   ftp_directories:
-    - /media/camera/puerta_principal/
+    - /media/camera/entrada/
+  detection_control: switch.entrada_subida_ftp
 caseta:
   camera_entity: camera.caseta
   video_format: mp4
