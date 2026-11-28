@@ -26,6 +26,7 @@ DESIRED_TEMPERATURE = 'sensor.calefaccion_temperatura_objetivo'
 SCHEDULE = 'schedule.calefaccion'
 FUNCTION_MODE = 'input_select.calefaccion_funcionamiento'
 MANUAL = 'input_number.calefaccion_temperatura_manual'
+MANUAL_ABSENCE = 'input_boolean.calefaccion_ausente_manual'
 LOWER = 'input_number.calefaccion_temporada_temperatura_activar'
 UPPER = 'input_number.calefaccion_temporada_temperatura_desactivar'
 VALID = 'binary_sensor.calefaccion_umbrales_validos'
@@ -38,6 +39,7 @@ AUTOMATIONS = [
 ]
 CONTROL = yaml.safe_load((ROOT / 'config/automations/calefaccion_recibidor_aplicar_modo.yaml').read_text(encoding='utf-8'))[0]
 NOTICE = yaml.safe_load((ROOT / 'config/packages/alerts.yaml').read_text(encoding='utf-8'))['alert']['energy_waste_alert']
+ARRIVAL = yaml.safe_load((ROOT / 'config/automations/calefaccion_cancelar_ausente_al_llegar.yaml').read_text(encoding='utf-8'))[0]
 HEATING_SENSORS = {sensor['unique_id']: sensor for sensor in HEATING_CONFIG['template'][0]['sensor']}
 VIRTUAL = HEATING_CONFIG['template'][0]['climate'][0]
 
@@ -47,7 +49,7 @@ class HeatingTemplates(unittest.TestCase):
         self.states = {
             THERMOSTAT: 'heat', MEAN: '18', ACTIVE: 'on',
             TEMPERATURE: '19.0', TARGET: '20.0',
-            PERMISSION: 'on', PRESENCE: 'home', EFFECTIVE_PRESENCE: 'on', HOLIDAY: 'off',
+            PERMISSION: 'on', PRESENCE: 'home', EFFECTIVE_PRESENCE: 'on', HOLIDAY: 'off', MANUAL_ABSENCE: 'off',
             LOWER: '18.5', UPPER: '20', VALID: 'on', SCHEDULE: 'on', FUNCTION_MODE: 'auto', MANUAL: '18',
             **{'input_number.calefaccion_temperatura_' + profile: str(value) for profile, value in
                [('ausente', 14), ('vacaciones', 14), ('eco', 16), ('normal', 18), ('confort', 19), ('caliente', 20)]},
@@ -484,7 +486,9 @@ class HeatingTemplates(unittest.TestCase):
             'calefaccion_temperatura_' + profile
             for profile in ['ausente', 'vacaciones', 'eco', 'normal', 'confort', 'caliente', 'manual']
         })
-        self.assertEqual(set(HEATING_CONFIG['input_boolean']), {'calefaccion_temporada_activo'})
+        self.assertEqual(set(HEATING_CONFIG['input_boolean']),
+                         {'calefaccion_temporada_activo', 'calefaccion_ausente_manual'})
+        self.assertNotIn('initial', HEATING_CONFIG['input_boolean']['calefaccion_ausente_manual'])
         for config in HEATING_CONFIG['input_number'].values():
             self.assertNotIn('initial', config)
             self.assertEqual(config['min'], 5)
@@ -593,6 +597,65 @@ class HeatingTemplates(unittest.TestCase):
             with self.subTest(status=status):
                 self.states[CONTROL_STATE] = status
                 self.assertEqual(self.env.from_string(source).render().strip(), expected)
+
+    def test_manual_absence_overrides_stale_presence_and_manual_temperature(self):
+        self.states[MANUAL_ABSENCE] = 'on'
+        for mode in ['auto', 'heat']:
+            for presence in ['home', 'unknown', 'unavailable']:
+                with self.subTest(mode=mode, presence=presence):
+                    self.states.update({FUNCTION_MODE: mode, PRESENCE: presence})
+                    self.assertEqual(self.selected_state(), 'ausente')
+                    self.assertEqual(self.selected_setpoint(), '14.0')
+        self.states[MANUAL_ABSENCE] = 'off'
+        self.states[PRESENCE] = 'home'
+        self.states[FUNCTION_MODE] = 'auto'
+        self.assertEqual(self.selected_state(), 'confort')
+
+    def test_manual_absence_respects_shutdown_season_vacations_and_valid_thresholds(self):
+        self.states[MANUAL_ABSENCE] = 'on'
+        self.states[HOLIDAY] = 'on'
+        self.assertEqual(self.selected_state(), 'vacaciones')
+        self.states[PERMISSION] = 'off'
+        self.assertEqual(self.selected_state(), 'fuera_temporada')
+        self.states[FUNCTION_MODE] = 'off'
+        self.assertEqual(self.selected_state(), 'apagado')
+        self.states.update({FUNCTION_MODE: 'auto', PERMISSION: 'on', LOWER: '21'})
+        self.assertEqual(self.selected_state(), 'sin_datos')
+
+    def test_unknown_manual_absence_blocks_new_commands(self):
+        for value in ['unknown', 'unavailable']:
+            self.states[MANUAL_ABSENCE] = value
+            self.assertEqual(self.selected_state(), 'sin_datos')
+            self.assertIsNone(self.requested_hvac_mode())
+
+    def test_arrival_monitors_individual_group_members_and_ignores_recovery(self):
+        presence = yaml.safe_load((ROOT / 'config/packages/presence.yaml').read_text(encoding='utf-8'))
+        trigger_config = ARRIVAL['triggers'][0]
+        self.assertEqual(set(trigger_config['entity_id']),
+                         set(presence['group']['invitado_y_familia']['entities']))
+        self.assertEqual(trigger_config['to'], 'home')
+        self.states[MANUAL_ABSENCE] = 'on'
+        for previous, expected in [('not_home', True), ('Trabajo', True), ('home', False),
+                                   ('unknown', False), ('unavailable', False), (None, False)]:
+            with self.subTest(previous=previous):
+                trigger = SimpleNamespace(from_state=None if previous is None else SimpleNamespace(state=previous))
+                self.assertEqual(all(self.condition_passes(c, trigger=trigger)
+                                     for c in ARRIVAL['conditions']), expected)
+        self.states[MANUAL_ABSENCE] = 'off'
+        trigger = SimpleNamespace(from_state=SimpleNamespace(state='not_home'))
+        self.assertFalse(all(self.condition_passes(c, trigger=trigger) for c in ARRIVAL['conditions']))
+
+    def test_activity_display_uses_text_states_and_preserves_missing_data(self):
+        sensor = HEATING_SENSORS['calefaccion_actividad']
+        for value, expected in [('on', 'Calentando'), ('off', 'Apagada')]:
+            with self.subTest(value=value):
+                self.states[ACTIVE] = value
+                self.assertTrue(self.evaluate(sensor['availability']))
+                self.assertEqual(self.env.from_string(sensor['state']).render(), expected)
+        for value in ['unknown', 'unavailable']:
+            with self.subTest(value=value):
+                self.states[ACTIVE] = value
+                self.assertFalse(self.evaluate(sensor['availability']))
 
     def test_sensor_unique_ids_match_their_entity_ids(self):
         for identity, entity in [('calefaccion_estado', 'sensor.calefaccion_estado'),

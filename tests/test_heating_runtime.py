@@ -18,6 +18,112 @@ UPPER = 'input_number.calefaccion_temporada_temperatura_desactivar'
 SEASON = 'input_boolean.calefaccion_temporada_activo'
 VALID = 'binary_sensor.calefaccion_umbrales_validos'
 MEAN = 'sensor.calefaccion_temperatura_media_casa_24h'
+MANUAL_ABSENCE = 'input_boolean.calefaccion_ausente_manual'
+FUNCTION_MODE = 'input_select.calefaccion_funcionamiento'
+
+
+async def manual_absence_runtime(package):
+    """Exercise real template schemas, helper restoration and individual triggers."""
+    arrival = yaml.safe_load((ROOT / 'config/automations/calefaccion_cancelar_ausente_al_llegar.yaml').read_text(encoding='utf-8'))
+    members = arrival[0]['triggers'][0]['entity_id']
+    config = {
+        'input_boolean': package['input_boolean'],
+        'input_number': package['input_number'],
+        'input_select': package['input_select'],
+        'template': package['template'],
+        'automation': arrival,
+    }
+    with tempfile.TemporaryDirectory() as directory:
+        async def setup():
+            hass = HomeAssistant(directory)
+            loader.async_setup(hass)
+            hass.config_entries = ConfigEntries(hass, {})
+            assert await async_load_base_functionality(hass)
+            # Jordi remains home for the entire test, simulating a stuck tracker.
+            for member in members:
+                hass.states.async_set(member, 'home' if member == 'person.jordi' else 'not_home')
+            hass.states.async_set('group.invitado_y_familia', 'home', {'entity_id': members})
+            hass.states.async_set('switch.holiday', 'off')
+            hass.states.async_set('schedule.calefaccion', 'on', {'perfil': 'confort'})
+            hass.states.async_set('climate.recibidor_termostato', 'heat',
+                                  {'current_temperature': 19, 'temperature': 20})
+            hass.states.async_set('sensor.recibidor_temperatura', '19')
+            hass.states.async_set('sensor.confort_temperatura_media_casa', '19')
+            hass.states.async_set(MEAN, '18')
+            for domain in ['input_boolean', 'input_number', 'input_select', 'template', 'automation']:
+                assert await async_setup_component(hass, domain, config), domain
+            await hass.async_start()
+            await hass.async_block_till_done()
+            return hass
+
+        hass = await setup()
+        try:
+            async def call(domain, service, **data):
+                await hass.services.async_call(domain, service, data, blocking=True)
+                await hass.async_block_till_done()
+
+            async def change(entity, state, attributes=None):
+                hass.states.async_set(entity, state, attributes)
+                await hass.async_block_till_done()
+
+            assert hass.states.is_state(MANUAL_ABSENCE, 'off'), 'New manual absence starts off'
+            for entity, value in [(LOWER, 18.5), (UPPER, 20),
+                                  ('input_number.calefaccion_temperatura_ausente', 14),
+                                  ('input_number.calefaccion_temperatura_manual', 18),
+                                  ('input_number.calefaccion_temperatura_confort', 19)]:
+                await call('input_number', 'set_value', entity_id=entity, value=value)
+            await call('input_boolean', 'turn_on', entity_id=SEASON)
+            await call('input_select', 'select_option', entity_id=FUNCTION_MODE, option='heat')
+            assert hass.states.is_state('sensor.calefaccion_estado', 'manual')
+            await call('input_boolean', 'turn_on', entity_id=MANUAL_ABSENCE)
+            assert hass.states.is_state('sensor.calefaccion_estado', 'ausente'), 'Override stale home immediately'
+            assert float(hass.states.get('sensor.calefaccion_temperatura_objetivo').state) == 14
+            assert hass.states.is_state('sensor.calefaccion_actividad', 'Calentando'), 'Text sensor schema must load'
+
+            await change('person.jordi', 'home', {'friendly_name': 'Updated name'})
+            assert hass.states.is_state(MANUAL_ABSENCE, 'on'), 'Home attribute change is not arrival'
+            for state in ['unavailable', 'unknown']:
+                await change('person.geni', state)
+                await change('person.geni', 'home')
+                assert hass.states.is_state(MANUAL_ABSENCE, 'on'), 'Recovery is not arrival'
+            hass.states.async_remove('person.invitado')
+            await hass.async_block_till_done()
+            await change('person.invitado', 'home')
+            assert hass.states.is_state(MANUAL_ABSENCE, 'on'), 'Initial discovery is not arrival'
+
+            await change('person.carlos', 'home')
+            assert hass.states.is_state(MANUAL_ABSENCE, 'off'), 'Individual return clears override despite stale group'
+            assert hass.states.is_state(FUNCTION_MODE, 'auto'), 'Arrival must select auto, not previous manual mode'
+            assert hass.states.is_state('sensor.calefaccion_estado', 'confort')
+            assert float(hass.states.get('sensor.calefaccion_temperatura_objetivo').state) == 19
+            assert hass.states.is_state('group.invitado_y_familia', 'home')
+
+            # Without a manual override, arrivals must not change manual/off modes.
+            await call('input_select', 'select_option', entity_id=FUNCTION_MODE, option='off')
+            await change('person.coque', 'home')
+            assert hass.states.is_state(FUNCTION_MODE, 'off')
+            await call('input_boolean', 'turn_on', entity_id=MANUAL_ABSENCE)
+            assert hass.states.is_state('sensor.calefaccion_estado', 'apagado')
+            await change('person.geni', 'Trabajo')
+            await change('person.geni', 'home')
+            assert hass.states.is_state(MANUAL_ABSENCE, 'off'), 'Return from named zone counts'
+            assert hass.states.is_state(FUNCTION_MODE, 'auto')
+
+            await call('input_boolean', 'turn_on', entity_id=MANUAL_ABSENCE)
+            await change('switch.holiday', 'on')
+            assert hass.states.is_state('sensor.calefaccion_estado', 'vacaciones')
+            await change('switch.holiday', 'off')
+            assert hass.states.is_state('sensor.calefaccion_estado', 'ausente')
+        finally:
+            await hass.async_stop()
+
+        hass = await setup()
+        try:
+            assert hass.states.is_state(MANUAL_ABSENCE, 'on'), 'Manual absence must survive restart'
+            assert hass.states.is_state('sensor.calefaccion_estado', 'ausente')
+        finally:
+            await hass.async_stop()
+    print('Heating runtime: manual absence, individual arrivals, priorities, schemas and restoration OK')
 
 
 async def run():
@@ -99,6 +205,7 @@ async def run():
         finally:
             await hass.async_stop()
         print('Heating runtime: defaults, edits, invalid range, crossings, dashboard and restoration OK')
+    await manual_absence_runtime(package)
 
 
 if __name__ == '__main__':

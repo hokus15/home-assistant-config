@@ -4,7 +4,9 @@ recorder:
     entities:
       - climate.calefaccion
       - input_boolean.calefaccion_temporada_activo
+      - input_boolean.calefaccion_ausente_manual
       - binary_sensor.recibidor_termostato_activo
+      - sensor.calefaccion_actividad
       - binary_sensor.calefaccion_presencia
       - sensor.recibidor_temperatura
       - sensor.recibidor_termostato_temperatura_objetivo
@@ -20,6 +22,10 @@ logbook:
       - sensor.recibidor_temperatura
 
 input_boolean:
+  # Restore the manual override; only an individual arrival or the user clears it.
+  calefaccion_ausente_manual:
+    name: Ausente manual
+    icon: "mdi:home-export-outline"
   # Seasonal permission, independent of occupancy and actual thermostat mode.
   # No initial value: restore the previous state (off on first installation).
   calefaccion_temporada_activo:
@@ -249,6 +255,15 @@ template:
             data:
               option: "{{ hvac_mode if hvac_mode in ['auto', 'off'] else 'heat' }}"
     sensor:
+      # Text states shared by dashboard cards and history, based on heat demand.
+      - name: Calefacción actividad
+        unique_id: calefaccion_actividad
+        default_entity_id: sensor.calefaccion_actividad
+        availability: "{{ states('binary_sensor.recibidor_termostato_activo') in ['on', 'off'] }}"
+        state: "{{ 'Calentando' if is_state('binary_sensor.recibidor_termostato_activo', 'on') else 'Apagada' }}"
+        icon: "{{ 'mdi:fire' if is_state('binary_sensor.recibidor_termostato_activo', 'on') else 'mdi:radiator-off' }}"
+        attributes:
+          estimado: true
       - name: Calefaccion perfil programado
         unique_id: calefaccion_perfil_programado
         default_entity_id: sensor.calefaccion_perfil_programado
@@ -284,7 +299,11 @@ template:
             fuera_temporada
           {% elif is_state('switch.holiday', 'on') %}
             vacaciones
-          {% elif not is_state('switch.holiday', 'off')
+          {% elif not is_state('switch.holiday', 'off') %}
+            sin_datos
+          {% elif is_state('input_boolean.calefaccion_ausente_manual', 'on') %}
+            ausente
+          {% elif not is_state('input_boolean.calefaccion_ausente_manual', 'off')
               or states('group.invitado_y_familia') not in ['home', 'not_home']
               or states('binary_sensor.calefaccion_presencia') not in ['on', 'off'] %}
             sin_datos

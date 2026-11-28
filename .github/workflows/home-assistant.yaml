@@ -93,7 +93,7 @@ jobs:
           docker run --rm -v "${{ github.workspace }}:/repo:ro"
           ghcr.io/home-assistant/home-assistant:${{ matrix.version }}
           python -m unittest discover -s /repo/tests -p test_heating.py -v
-      - name: Test heating thresholds with isolated Home Assistant
+      - name: Test heating thresholds and manual absence with isolated Home Assistant
         run: >-
           docker run --rm -v "${{ github.workspace }}:/repo:ro"
           ghcr.io/home-assistant/home-assistant:${{ matrix.version }}

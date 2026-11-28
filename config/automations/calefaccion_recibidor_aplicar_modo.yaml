@@ -80,7 +80,7 @@
             'apagado': 'Apagada porque has seleccionado el modo apagado.',
             'fuera_temporada': 'Apagada porque la calefacción está deshabilitada por temporada.',
             'vacaciones': 'Temperatura ajustada a ' ~ desired_setpoint ~ ' °C porque el modo vacaciones está activado.',
-            'ausente': 'Temperatura ajustada a ' ~ desired_setpoint ~ ' °C porque no hay nadie en casa.',
+            'ausente': 'Temperatura ajustada a ' ~ desired_setpoint ~ ' °C según el perfil ausente.',
             'manual': 'Temperatura ajustada a ' ~ desired_setpoint ~ ' °C según tu selección manual.',
             'eco': 'Temperatura ajustada a ' ~ desired_setpoint ~ ' °C según el perfil eco del horario.',
             'normal': 'Temperatura ajustada a ' ~ desired_setpoint ~ ' °C según el perfil normal del horario.',

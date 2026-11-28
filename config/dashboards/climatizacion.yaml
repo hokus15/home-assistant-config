@@ -1,324 +1,83 @@
-title: Climatizacion
+title: Climatización
 views:
-  - title: Climatizacion
-    path: climatizacion
-    icon: mdi:thermostat
-    cards:
-      - type: glance
-        title: Estado ahora
-        columns: 3
-        state_color: true
-        entities:
-          - entity: climate.calefaccion
-            name: Calefaccion
-          - entity: sensor.confort_temperatura_media_casa
-            name: Casa
-          - entity: sensor.jardin_temperatura
-            name: Exterior
-          - entity: binary_sensor.climatizacion_planta_baja_aire_acondicionado_total_activo
-            name: A/A PB
-          - entity: binary_sensor.climatizacion_primera_planta_aire_acondicionado_activo
-            name: A/A 1P
-          - entity: sensor.energy_tariff
-            name: Tarifa
-
-      - type: thermostat
-        entity: climate.calefaccion
-        name: Calefaccion
-
-      - type: entities
-        title: Control calefaccion
-        show_header_toggle: false
-        entities:
-          - entity: input_boolean.calefaccion_temporada_activo
-            name: Calefacción habilitada por temporada
-          - entity: sensor.recibidor_temperatura
-            name: Temperatura recibidor
-          - entity: sensor.recibidor_termostato_temperatura_objetivo
-            name: Objetivo termostato
-          - entity: sensor.confort_temperatura_media_casa
-            name: Media casa
-          - entity: sensor.calefaccion_temperatura_media_casa_24h
-            name: Media 24h
-          - entity: sensor.confort_temperatura_media_planta_baja
-            name: Media planta baja
-          - entity: sensor.confort_temperatura_media_primera_planta
-            name: Media primera planta
-          - entity: input_boolean.confort_modo_dormir
-            name: Modo dormir
-
-      - type: horizontal-stack
-        cards:
-          - type: gauge
-            entity: sensor.confort_temperatura_media_casa
-            name: Casa
-            min: 15
-            max: 28
-            severity:
-              green: 20
-              yellow: 24
-              red: 26
-          - type: gauge
-            entity: sensor.confort_temperatura_media_planta_baja
-            name: PB
-            min: 15
-            max: 28
-            severity:
-              green: 20
-              yellow: 24
-              red: 26
-          - type: gauge
-            entity: sensor.confort_temperatura_media_primera_planta
-            name: 1P
-            min: 15
-            max: 28
-            severity:
-              green: 20
-              yellow: 24
-              red: 26
-
-      - type: history-graph
-        title: Temperaturas 24h
-        hours_to_show: 24
-        entities:
-          - entity: sensor.jardin_temperatura
-            name: Exterior
-          - entity: sensor.confort_temperatura_media_casa
-            name: Casa
-          - entity: sensor.confort_temperatura_media_planta_baja
-            name: Planta baja
-          - entity: sensor.confort_temperatura_media_primera_planta
-            name: Primera planta
-          - entity: sensor.recibidor_termostato_temperatura_objetivo
-            name: Objetivo
-
-      - type: entities
-        title: Temperatura por estancia
-        show_header_toggle: false
-        entities:
-          - entity: sensor.salon_temperatura
-            name: Salon
-          - entity: sensor.recibidor_temperatura
-            name: Recibidor
-          - entity: sensor.despacho_temperatura
-            name: Despacho
-          - entity: sensor.cocina_temperatura
-            name: Cocina
-          - entity: sensor.suite_temperatura
-            name: Suite
-          - entity: sensor.habitacion_carlos_temperatura
-            name: Habitacion Carlos
-          - entity: sensor.habitacion_coque_temperatura
-            name: Habitacion Coque
-
-      - type: entities
-        title: Humedad y CO2
-        show_header_toggle: false
-        entities:
-          - entity: sensor.jardin_humedad
-            name: Humedad exterior
-          - entity: sensor.salon_humedad
-            name: Humedad salon
-          - entity: sensor.suite_humedad
-            name: Humedad suite
-          - entity: sensor.habitacion_carlos_humedad
-            name: Humedad Carlos
-          - entity: sensor.habitacion_coque_humedad
-            name: Humedad Coque
-          - entity: sensor.salon_dioxido_carbono
-            name: CO2 salon
-          - entity: sensor.suite_dioxido_carbono
-            name: CO2 suite
-          - entity: sensor.habitacion_carlos_dioxido_carbono
-            name: CO2 Carlos
-          - entity: sensor.habitacion_coque_dioxido_carbono
-            name: CO2 Coque
-
-      - type: horizontal-stack
-        cards:
-          - type: gauge
-            entity: sensor.energy_power_house
-            name: Vivienda
-            min: 0
-            max: 10000
-            severity:
-              green: 0
-              yellow: 3000
-              red: 6000
-          - type: gauge
-            entity: sensor.energy_power_photovoltaics
-            name: Solar
-            min: 0
-            max: 8000
-            severity:
-              red: 0
-              yellow: 1000
-              green: 3000
-          - type: gauge
-            entity: sensor.fronius_solarnet_power_grid
-            name: Red
-            min: -8000
-            max: 8000
-            severity:
-              green: -8000
-              yellow: 0
-              red: 3000
-
-      - type: entities
-        title: Consumo climatizacion
-        show_header_toggle: false
-        entities:
-          - entity: binary_sensor.climatizacion_planta_baja_aire_acondicionado_total_activo
-            name: A/A planta baja activo
-          - entity: sensor.climatizacion_planta_baja_aire_acondicionado_total_potencia
-            name: Potencia A/A planta baja
-          - entity: sensor.climatizacion_planta_baja_aire_acondicionado_total_energia
-            name: Energia A/A planta baja
-          - entity: binary_sensor.climatizacion_primera_planta_aire_acondicionado_activo
-            name: A/A primera planta activo
-          - entity: sensor.climatizacion_primera_planta_aire_acondicionado_potencia
-            name: Potencia A/A primera planta
-          - entity: sensor.climatizacion_primera_planta_aire_acondicionado_energia
-            name: Energia A/A primera planta
-          - entity: climate.calefaccion
-            name: Calefaccion
-
-      - type: history-graph
-        title: Potencia climatizacion 24h
-        hours_to_show: 24
-        entities:
-          - entity: sensor.climatizacion_planta_baja_aire_acondicionado_total_potencia
-            name: A/A planta baja
-          - entity: sensor.climatizacion_primera_planta_aire_acondicionado_potencia
-            name: A/A primera planta
-          - entity: sensor.energy_power_house
-            name: Vivienda
-
-      - type: history-graph
-        title: Estado calefaccion 24h
-        hours_to_show: 24
-        entities:
-          - entity: climate.calefaccion
-            name: Calefaccion
-
-      - type: entities
-        title: Energia hoy
-        show_header_toggle: false
-        entities:
-          - entity: sensor.energy_grid_today_punta
-            name: Punta
-          - entity: sensor.energy_grid_today_llana
-            name: Llana
-          - entity: sensor.energy_grid_today_valle
-            name: Valle
-          - entity: sensor.energy_price_buy
-            name: Precio compra
-          - entity: sensor.energy_price_sell
-            name: Precio venta
-          - entity: sensor.energy_net_balance_hour
-            name: Balance neto ultima hora
-          - entity: sensor.energy_net_balance
-            name: Balance neto
-
-      - type: entities
-        title: Contexto exterior
-        show_header_toggle: false
-        entities:
-          - entity: weather.confort_casa
-            name: Tiempo
-          - entity: sensor.jardin_temperatura
-            name: Temperatura exterior
-          - entity: sensor.jardin_humedad
-            name: Humedad exterior
-          - entity: sensor.jardin_viento_velocidad
-            name: Viento
-          - entity: sensor.jardin_lluvia
-            name: Lluvia
-
   - title: Calefacción
     path: calefaccion
     icon: mdi:radiator
     cards:
       - type: glance
-        title: Estado actual
+        title: Ahora
         columns: 3
         state_color: true
         entities:
+          - entity: sensor.calefaccion_actividad
+            name: Estado
           - entity: climate.calefaccion
-            name: Termostato
-          - entity: sensor.recibidor_temperatura
-            name: Recibidor
-          - entity: sensor.recibidor_termostato_temperatura_objetivo
-            name: Consigna Tado
+            name: Modo
           - entity: sensor.calefaccion_perfil_activo
-            name: Perfil activo
+            name: Perfil
+          - entity: sensor.recibidor_temperatura
+            name: Actual
           - entity: sensor.calefaccion_temperatura_objetivo
-            name: Consigna HA
-          - entity: sensor.confort_temperatura_media_casa
-            name: Media casa
-          - entity: sensor.calefaccion_temperatura_media_casa_24h
-            name: Media 24 h
-          - entity: binary_sensor.recibidor_termostato_activo
-            name: Calentando (estimado)
+            name: Consigna prevista
+          - entity: sensor.recibidor_termostato_temperatura_objetivo
+            name: Consigna termostato
 
       - type: thermostat
         entity: climate.calefaccion
         name: Calefacción
 
-      - type: horizontal-stack
-        cards:
-          - type: button
-            name: Automático
-            icon: mdi:calendar-clock
-            tap_action:
-              action: perform-action
-              perform_action: climate.set_hvac_mode
-              target:
-                entity_id: climate.calefaccion
-              data:
-                hvac_mode: auto
-          - type: button
-            name: Manual
-            icon: mdi:hand-back-right
-            tap_action:
-              action: perform-action
-              perform_action: climate.set_hvac_mode
-              target:
-                entity_id: climate.calefaccion
-              data:
-                hvac_mode: heat
-          - type: button
-            name: Apagado
-            icon: mdi:power
-            tap_action:
-              action: perform-action
-              perform_action: climate.set_hvac_mode
-              target:
-                entity_id: climate.calefaccion
-              data:
-                hvac_mode: "off"
-
       - type: entities
-        title: Control
+        title: Funcionamiento
         show_header_toggle: false
         entities:
-          - type: attribute
-            entity: climate.calefaccion
-            attribute: modo_funcionamiento
-            name: Modo de funcionamiento
+          - type: buttons
+            entities:
+              - entity: climate.calefaccion
+                show_name: true
+                name: Automático
+                icon: mdi:calendar-clock
+                tap_action:
+                  action: perform-action
+                  perform_action: climate.set_hvac_mode
+                  target:
+                    entity_id: climate.calefaccion
+                  data:
+                    hvac_mode: auto
+              - entity: climate.calefaccion
+                show_name: true
+                name: Manual
+                icon: mdi:hand-back-right
+                tap_action:
+                  action: perform-action
+                  perform_action: climate.set_hvac_mode
+                  target:
+                    entity_id: climate.calefaccion
+                  data:
+                    hvac_mode: heat
+              - entity: climate.calefaccion
+                show_name: true
+                name: Apagar
+                icon: mdi:power
+                tap_action:
+                  action: perform-action
+                  perform_action: climate.set_hvac_mode
+                  target:
+                    entity_id: climate.calefaccion
+                  data:
+                    hvac_mode: "off"
           - entity: sensor.calefaccion_estado
-            name: Estado del control
-          - entity: sensor.calefaccion_perfil_activo
-            name: Perfil activo
+            name: Control
+          - entity: input_boolean.calefaccion_ausente_manual
+            name: Ausente manual
           - entity: input_number.calefaccion_temperatura_manual
             name: Consigna manual
           - entity: climate.recibidor_termostato
-            name: Estado de Tado
+            name: Termostato
             tap_action:
               action: more-info
 
       - type: entities
-        title: Consignas de los perfiles
+        title: Perfiles
         show_header_toggle: false
         entities:
           - entity: input_number.calefaccion_temperatura_ausente
@@ -338,16 +97,12 @@ views:
         title: Programación
         show_header_toggle: false
         entities:
-          - entity: schedule.calefaccion
-            name: Horario semanal
-            tap_action:
-              action: more-info
           - entity: sensor.calefaccion_perfil_programado
-            name: Perfil del horario
+            name: Perfil programado
           - type: attribute
             entity: schedule.calefaccion
             attribute: next_event
-            name: Próximo tramo
+            name: Próximo cambio
             format: relative
 
       - type: entities
@@ -355,13 +110,13 @@ views:
         show_header_toggle: false
         entities:
           - entity: input_boolean.calefaccion_temporada_activo
-            name: Calefacción habilitada
+            name: Temporada de calefacción
           - entity: sensor.calefaccion_temperatura_media_casa_24h
-            name: Temperatura media de 24 h
+            name: Media 24 h
           - entity: input_number.calefaccion_temporada_temperatura_activar
-            name: Activar por debajo de
+            name: Inicio por debajo
           - entity: input_number.calefaccion_temporada_temperatura_desactivar
-            name: Desactivar por encima de
+            name: Fin por encima
 
       - type: conditional
         conditions:
@@ -370,7 +125,7 @@ views:
             state: "off"
         card:
           type: markdown
-          content: "**Umbrales inválidos:** activar debe ser menor que desactivar."
+          content: "**Revisa las temperaturas:** la temperatura para permitir la calefacción debe ser menor que la temperatura para desactivarla."
 
       - type: glance
         title: Presencia y vacaciones
@@ -378,11 +133,11 @@ views:
         state_color: true
         entities:
           - entity: group.invitado_y_familia
-            name: Familia e invitados
+            name: Familia
             tap_action:
               action: more-info
           - entity: binary_sensor.calefaccion_presencia
-            name: Presencia calefacción
+            name: Presencia
             tap_action:
               action: more-info
           - entity: switch.holiday
@@ -391,17 +146,17 @@ views:
               action: more-info
 
       - type: history-graph
-        title: Temperatura y consigna · 24 h
+        title: Temperaturas · 24 h
         hours_to_show: 24
         entities:
           - entity: sensor.recibidor_temperatura
-            name: Recibidor
+            name: Temperatura en el recibidor
           - entity: sensor.recibidor_termostato_temperatura_objetivo
-            name: Consigna termostato
+            name: Consigna del termostato
           - entity: sensor.calefaccion_temperatura_objetivo
-            name: Consigna HA
+            name: Consigna de la calefacción
           - entity: sensor.confort_temperatura_media_casa
-            name: Media casa
+            name: Temperatura media en casa
 
       - type: glance
         title: Avisos de puertas y ventanas
@@ -409,21 +164,21 @@ views:
         state_color: true
         entities:
           - entity: binary_sensor.energy_waste_alert
-            name: Condición de aviso
+            name: Desperdicio energía
           - entity: alert.energy_waste_alert
-            name: Estado de la alerta
+            name: Aviso
             tap_action:
               action: more-info
 
       - type: markdown
-        title: Puertas y ventanas abiertas
+        title: Puertas y ventanas
         content: |-
           {% set monitored = label_entities('comprobacion_desperdicio_energetico') | expand | list %}
           {% set opened = monitored | selectattr('state', 'eq', 'on') | list %}
           {% if monitored | count == 0 %}
-          Sin sensores configurados.
+          No hay puertas ni ventanas configuradas para estos avisos.
           {% elif opened | count == 0 %}
-          Ninguna abierta.
+          No se detectan puertas ni ventanas abiertas.
           {% else %}
           {% for entity in opened %}
           {% set minutes = ((as_timestamp(now()) - as_timestamp(entity.last_changed)) / 60) | int %}
@@ -459,10 +214,257 @@ views:
             state: "off"
         card:
           type: button
-          name: Reactivar avisos de esta alerta
+          name: Volver a recibir este aviso
           icon: mdi:bell-ring
           tap_action:
             action: perform-action
             perform_action: alert.turn_on
             target:
               entity_id: alert.energy_waste_alert
+
+  - title: Climatización
+    path: climatizacion
+    icon: mdi:thermostat
+    cards:
+      - type: glance
+        title: Ahora
+        columns: 3
+        state_color: true
+        entities:
+          - entity: sensor.calefaccion_actividad
+            name: Calefacción
+          - entity: sensor.confort_temperatura_media_casa
+            name: Media casa
+          - entity: sensor.jardin_temperatura
+            name: Exterior
+          - entity: binary_sensor.climatizacion_planta_baja_aire_acondicionado_total_activo
+            name: Aire planta baja
+          - entity: binary_sensor.climatizacion_primera_planta_aire_acondicionado_activo
+            name: Aire primera planta
+          - entity: sensor.energy_tariff
+            name: Tarifa
+
+      - type: thermostat
+        entity: climate.calefaccion
+        name: Calefacción
+
+      - type: entities
+        title: Confort
+        show_header_toggle: false
+        entities:
+          - entity: climate.calefaccion
+            name: Modo calefacción
+          - entity: input_boolean.calefaccion_temporada_activo
+            name: Temporada de calefacción
+          - entity: sensor.recibidor_temperatura
+            name: Recibidor
+          - entity: sensor.recibidor_termostato_temperatura_objetivo
+            name: Consigna termostato
+          - entity: sensor.confort_temperatura_media_casa
+            name: Media casa
+          - entity: sensor.calefaccion_temperatura_media_casa_24h
+            name: Media casa 24 h
+          - entity: sensor.confort_temperatura_media_planta_baja
+            name: Media planta baja
+          - entity: sensor.confort_temperatura_media_primera_planta
+            name: Media primera planta
+          - entity: input_boolean.confort_modo_dormir
+            name: Modo noche
+
+      - type: horizontal-stack
+        cards:
+          - type: gauge
+            entity: sensor.confort_temperatura_media_casa
+            name: Media casa
+            min: 15
+            max: 28
+            severity:
+              green: 20
+              yellow: 24
+              red: 26
+          - type: gauge
+            entity: sensor.confort_temperatura_media_planta_baja
+            name: Planta baja
+            min: 15
+            max: 28
+            severity:
+              green: 20
+              yellow: 24
+              red: 26
+          - type: gauge
+            entity: sensor.confort_temperatura_media_primera_planta
+            name: Primera planta
+            min: 15
+            max: 28
+            severity:
+              green: 20
+              yellow: 24
+              red: 26
+
+      - type: history-graph
+        title: Temperaturas · 24 h
+        hours_to_show: 24
+        entities:
+          - entity: sensor.jardin_temperatura
+            name: Exterior
+          - entity: sensor.confort_temperatura_media_casa
+            name: Media casa
+          - entity: sensor.confort_temperatura_media_planta_baja
+            name: Planta baja
+          - entity: sensor.confort_temperatura_media_primera_planta
+            name: Primera planta
+          - entity: sensor.recibidor_termostato_temperatura_objetivo
+            name: Consigna termostato
+
+      - type: entities
+        title: Estancias
+        show_header_toggle: false
+        entities:
+          - entity: sensor.salon_temperatura
+            name: Salón
+          - entity: sensor.recibidor_temperatura
+            name: Recibidor
+          - entity: sensor.despacho_temperatura
+            name: Despacho
+          - entity: sensor.cocina_temperatura
+            name: Cocina
+          - entity: sensor.suite_temperatura
+            name: Suite
+          - entity: sensor.habitacion_carlos_temperatura
+            name: Carlos
+          - entity: sensor.habitacion_coque_temperatura
+            name: Coque
+
+      - type: entities
+        title: Humedad
+        show_header_toggle: false
+        entities:
+          - entity: sensor.jardin_humedad
+            name: Exterior
+          - entity: sensor.salon_humedad
+            name: Salón
+          - entity: sensor.suite_humedad
+            name: Suite
+          - entity: sensor.habitacion_carlos_humedad
+            name: Carlos
+          - entity: sensor.habitacion_coque_humedad
+            name: Coque
+
+      - type: entities
+        title: CO₂
+        show_header_toggle: false
+        entities:
+          - entity: sensor.salon_dioxido_carbono
+            name: Salón
+          - entity: sensor.suite_dioxido_carbono
+            name: Suite
+          - entity: sensor.habitacion_carlos_dioxido_carbono
+            name: Carlos
+          - entity: sensor.habitacion_coque_dioxido_carbono
+            name: Coque
+
+      - type: horizontal-stack
+        cards:
+          - type: gauge
+            entity: sensor.energy_power_house
+            name: Consumo casa
+            min: 0
+            max: 10000
+            severity:
+              green: 0
+              yellow: 3000
+              red: 6000
+          - type: gauge
+            entity: sensor.energy_power_photovoltaics
+            name: Producción solar
+            min: 0
+            max: 8000
+            severity:
+              red: 0
+              yellow: 1000
+              green: 3000
+          - type: gauge
+            entity: sensor.fronius_solarnet_power_grid
+            name: Red eléctrica
+            min: -8000
+            max: 8000
+            severity:
+              green: -8000
+              yellow: 0
+              red: 3000
+
+      - type: entities
+        title: Aire acondicionado
+        show_header_toggle: false
+        entities:
+          - type: section
+            label: Planta baja
+          - entity: binary_sensor.climatizacion_planta_baja_aire_acondicionado_total_activo
+            name: Estado
+          - entity: sensor.climatizacion_planta_baja_aire_acondicionado_total_potencia
+            name: Consumo actual
+          - entity: sensor.climatizacion_planta_baja_aire_acondicionado_total_energia
+            name: Energía acumulada
+          - type: section
+            label: Primera planta
+          - entity: binary_sensor.climatizacion_primera_planta_aire_acondicionado_activo
+            name: Estado
+          - entity: sensor.climatizacion_primera_planta_aire_acondicionado_potencia
+            name: Consumo actual
+          - entity: sensor.climatizacion_primera_planta_aire_acondicionado_energia
+            name: Energía acumulada
+
+      - type: history-graph
+        title: Consumo · 24 h
+        hours_to_show: 24
+        entities:
+          - entity: sensor.climatizacion_planta_baja_aire_acondicionado_total_potencia
+            name: Aire planta baja
+          - entity: sensor.climatizacion_primera_planta_aire_acondicionado_potencia
+            name: Aire primera planta
+          - entity: sensor.energy_power_house
+            name: Consumo casa
+
+      - type: history-graph
+        title: Calefacción · 24 h
+        hours_to_show: 24
+        entities:
+          - entity: sensor.calefaccion_actividad
+            name: Calefacción
+
+      - type: entities
+        title: Electricidad
+        show_header_toggle: false
+        entities:
+          - type: section
+            label: Consumo de hoy
+          - entity: sensor.energy_grid_today_punta
+            name: Punta
+          - entity: sensor.energy_grid_today_llana
+            name: Llano
+          - entity: sensor.energy_grid_today_valle
+            name: Valle
+          - type: divider
+          - entity: sensor.energy_price_buy
+            name: Precio compra
+          - entity: sensor.energy_price_sell
+            name: Precio venta
+          - entity: sensor.energy_net_balance_hour
+            name: Balance última hora
+          - entity: sensor.energy_net_balance
+            name: Balance neto
+
+      - type: entities
+        title: Exterior
+        show_header_toggle: false
+        entities:
+          - entity: weather.confort_casa
+            name: Tiempo
+          - entity: sensor.jardin_temperatura
+            name: Temperatura
+          - entity: sensor.jardin_humedad
+            name: Humedad
+          - entity: sensor.jardin_viento_velocidad
+            name: Viento
+          - entity: sensor.jardin_lluvia
+            name: Lluvia

@@ -1,0 +1,34 @@
+# Watch individuals, not the group: a stale home member must not hide arrivals.
+- id: calefaccion_cancelar_ausente_al_llegar
+  alias: "Calefacción - Cancelar ausente manual al llegar"
+  mode: single
+  triggers:
+    - trigger: state
+      # Keep aligned with group.invitado_y_familia in packages/presence.yaml.
+      entity_id:
+        - person.jordi
+        - person.geni
+        - person.carlos
+        - person.coque
+        - person.invitado
+      to: home
+  conditions:
+    - condition: state
+      entity_id: input_boolean.calefaccion_ausente_manual
+      state: "on"
+    # Named zones also count as away. Restored/missing states and attribute-only
+    # updates are not arrivals, so restarting HA must not clear the override.
+    - condition: template
+      value_template: >-
+        {{ trigger.from_state is not none
+           and trigger.from_state.state not in ['home', 'unknown', 'unavailable'] }}
+  actions:
+    # Select auto before releasing absence to avoid restoring a saved manual target.
+    - action: input_select.select_option
+      target:
+        entity_id: input_select.calefaccion_funcionamiento
+      data:
+        option: auto
+    - action: input_boolean.turn_off
+      target:
+        entity_id: input_boolean.calefaccion_ausente_manual
