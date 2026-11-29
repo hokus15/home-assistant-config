@@ -7,6 +7,21 @@ sensor.speedtest_download:
 sensor.speedtest_upload:
   friendly_name: Velocidad de subida
   icon: mdi:cloud-upload
+sensor.google_wifi_current_version:
+  friendly_name: Google Wifi · Versión actual
+  icon: mdi:information-outline
+sensor.google_wifi_new_version:
+  friendly_name: Google Wifi · Versión disponible
+  icon: mdi:update
+sensor.google_wifi_last_restart:
+  friendly_name: Google Wifi · Último reinicio
+  icon: mdi:restart
+sensor.google_wifi_uptime:
+  friendly_name: Google Wifi · Tiempo en funcionamiento
+  icon: mdi:timer-outline
+sensor.google_wifi_status:
+  friendly_name: Google Wifi · Estado de conexión
+  icon: mdi:router-wireless
 sensor.confort_hora_anochecer:
   icon: mdi:weather-sunset-down
   friendly_name: Puesta del sol

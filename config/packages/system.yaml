@@ -17,8 +17,8 @@ sensor:
     monitored_conditions:
       - current_version
       - new_version
-      - uptime
       - last_restart
+      - uptime
       - status
 
   #  - platform: systemmonitor
