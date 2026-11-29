@@ -153,10 +153,10 @@ schedule:
     friday: *laborables
     saturday: &fin_semana
       - from: "00:00:00"
-        to: "11:00:00"
+        to: "12:30:00"
         data:
           perfil: eco
-      - from: "11:00:00"
+      - from: "12:30:00"
         to: "14:00:00"
         data:
           perfil: normal
