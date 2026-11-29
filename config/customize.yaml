@@ -61,7 +61,7 @@ switch.holiday:
 group.familia:
   friendly_name: Familia
 group.todos:
-  friendly_name: Todos
+  friendly_name: Familia o asistente
 person.jordi:
   entity_picture: https://s.gravatar.com/avatar/f5d192b4f4ffab4d9625f9b9e11d16b7?s=192
 person.geni:
