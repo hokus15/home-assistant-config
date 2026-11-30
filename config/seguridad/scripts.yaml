@@ -80,6 +80,14 @@ seguridad_controlar:
                     {% endif %}
                   {% endfor %}
                   {{ ns.items }}
+            - if: "{{ open_names | count > 0 }}"
+              then:
+                - action: notify.recibidor
+                  continue_on_error: true
+                  data:
+                    message: >-
+                      Alarma armada en {{ 'modo ausente' if result.context.mode == 'armed_away' else 'modo noche' }}.
+                      Atención. Puertas y ventanas abiertas: {{ open_names | join(', ') }}.
             - action: script.seguridad_enviar_mensaje
               data:
                 message: >-
