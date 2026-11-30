@@ -83,7 +83,7 @@ Heating uses four distinct concepts:
 | Days | Eco | Normal | Confort |
 | --- | --- | --- | --- |
 | Monday-Friday | 00:00-06:00, 06:45-12:00, 23:00-24:00 | 12:00-14:00 | 06:00-06:45, 14:00-23:00 |
-| Saturday-Sunday | 00:00-11:00, 23:00-24:00 | 11:00-14:00 | 14:00-23:00 |
+| Saturday-Sunday | 00:00-12:30, 23:00-24:00 | 12:30-14:00 | 14:00-23:00 |
 
 Block ends are exclusive. Adjacent blocks keep the schedule on and change its `perfil` attribute. All seven days are covered. An inactive gap falls back to eco; a missing schedule or invalid active profile blocks scheduled control. Schedule blocks accept eco, normal, confort, or caliente; ausente and vacaciones are automatic overrides. The schedule is defined in YAML, so edit `config/packages/calefaccion.yaml` and reload schedules to change its blocks. Profile setpoints remain editable in the dashboard.
 
