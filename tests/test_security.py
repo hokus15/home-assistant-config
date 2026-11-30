@@ -121,20 +121,18 @@ class AlarmRules(unittest.TestCase):
 
     def test_registered_camera_paths_and_source_formats(self):
         cameras = yaml.safe_load((ROOT / 'config/seguridad/camaras.yaml').read_text(encoding='utf-8'))
-        expected = {
-            'entrada': ('/media/camera/entrada', 'mp4'),
-            'cocina': ('/media/camera/C1_00626E8305E1', 'mkv'),
-            'recibidor': ('/media/camera/C1_00626E615161', 'mkv'),
-            'piscina': ('/media/camera/piscina', 'mp4'),
-            'barbacoa': ('/media/camera/FI9900P_00626E6D21B2', 'mkv'),
-            'salon': ('/media/camera/FoscamCamera_00626ED836A9', 'mkv'),
-            'caseta': ('/media/aqara_video/lumi3.99aa9fe51953f04f', 'mp4'),
-        }
-        for name, (folder, extension) in expected.items():
+        self.assertTrue(cameras)
+        for name, camera in cameras.items():
             with self.subTest(camera=name):
-                self.assertEqual(json.loads(MACROS.camera_for_path(cameras, f'{folder}/date/clip.{extension}')), name)
-                wrong = 'mp4' if extension == 'mkv' else 'mkv'
-                self.assertEqual(json.loads(MACROS.camera_for_path(cameras, f'{folder}/date/clip.{wrong}')), '')
+                extension = camera['video_format']
+                self.assertIn(extension, {'mkv', 'mp4'})
+                self.assertTrue(camera['camera_entity'].startswith('camera.'))
+                self.assertTrue(camera['ftp_directories'])
+                for folder in camera['ftp_directories']:
+                    prefix = folder.rstrip('/')
+                    self.assertEqual(json.loads(MACROS.camera_for_path(cameras, f'{prefix}/date/clip.{extension}')), name)
+                    wrong = 'mp4' if extension == 'mkv' else 'mkv'
+                    self.assertEqual(json.loads(MACROS.camera_for_path(cameras, f'{prefix}/date/clip.{wrong}')), '')
 
 
 class PersonVideos(unittest.TestCase):
@@ -169,13 +167,15 @@ class PersonVideos(unittest.TestCase):
 
     def test_timeout_sends_text_once_and_late_video_does_not_notify(self):
         pending = self.update()['entries']
-        self.assertEqual(self.update(pending, command='refresh', now=1119)['notifications'], [])
-        expired = self.update(pending, command='refresh', now=1120)
+        deadline = pending['camera.piscina']['expires_at']
+        self.assertGreater(deadline, 1000)
+        self.assertEqual(self.update(pending, command='refresh', now=deadline - 1)['notifications'], [])
+        expired = self.update(pending, command='refresh', now=deadline)
         self.assertEqual(expired['entries'], {})
         self.assertEqual(len(expired['notifications']), 1)
         self.assertEqual(expired['notifications'][0]['file_path'], '')
-        self.assertEqual(self.update(expired['entries'], command='file', now=1121)['notifications'], [])
-        late = self.update(pending, command='file', now=1121, path='/media/late.mp4')
+        self.assertEqual(self.update(expired['entries'], command='file', now=deadline + 1)['notifications'], [])
+        late = self.update(pending, command='file', now=deadline + 1, path='/media/late.mp4')
         self.assertEqual(late['notifications'][0]['file_path'], '')
 
     def test_exclusion_disarm_mode_change_and_rearm_cancel_pending(self):

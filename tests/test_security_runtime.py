@@ -21,6 +21,33 @@ from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util, yaml
 
 ROOT = Path(__file__).resolve().parents[1]
+UPLOAD_DELAY = 15  # Controlled timing fixture, independent of deployment preferences.
+
+
+def use_camera_fixture(value, cameras):
+    """Keep device scenarios independent of the home's camera inventory."""
+    if isinstance(value, dict):
+        for key, child in value.items():
+            if key == 'cameras' and isinstance(child, dict):
+                value[key] = cameras
+            else:
+                use_camera_fixture(child, cameras)
+    elif isinstance(value, list):
+        for child in value:
+            use_camera_fixture(child, cameras)
+
+
+def notify_actions(value):
+    """Discover local notification destinations without fixing household names."""
+    if isinstance(value, dict):
+        action = value.get('action', '')
+        if isinstance(action, str) and action.startswith('notify.'):
+            yield action.split('.', 1)[1]
+        for child in value.values():
+            yield from notify_actions(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from notify_actions(child)
 
 
 async def run():
@@ -66,6 +93,10 @@ async def run():
             for entity in [ids] if isinstance(ids, str) else ids:
                 hass.states.async_set(entity, 'on' if call.service == 'turn_on' else 'off')
 
+        async def local_notify(call):
+            # Speaker announcements are separate from Telegram assertions.
+            pass
+
         try:
             loader.async_setup(hass)
             hass.config_entries = ConfigEntries(hass, {})
@@ -79,6 +110,12 @@ async def run():
                                          supports_response=SupportsResponse.OPTIONAL)
 
             package = yaml.load_yaml(str(ROOT / 'config/packages/seguridad_alarma.yaml'))
+            cameras = yaml.load_yaml(str(ROOT / 'tests/fixtures/security_cameras.yaml'))
+            use_camera_fixture(package, cameras)
+            # Exercise the real delay action with a controlled wait.
+            sequence = package['script']['seguridad_notificar_deteccion']['sequence']
+            upload = next(step for step in sequence if step.get('if') == "{{ file_path | default('') != '' }}")
+            upload['then'][0]['delay'] = {'seconds': UPLOAD_DELAY}
             panel = yaml.load_yaml(str(ROOT / 'config/packages/alarm.yaml'))
             config = {**package, 'alarm_control_panel': panel['alarm_control_panel']}
             # Fault injection: lose the persisted history after the controller's
@@ -89,11 +126,14 @@ async def run():
             old_scripts = yaml.load_yaml(str(ROOT / 'config/scripts.yaml'))
             for name in ['alarm_disarm_telegram', 'alarm_disarm_telegram_temporary', 'goto_sleep']:
                 config['script'][name] = old_scripts[name]
+            for service in set(notify_actions(config)):
+                hass.services.async_register('notify', service, local_notify)
             for domain in ['input_boolean', 'input_datetime', 'template', 'alarm_control_panel', 'script']:
                 assert await async_setup_component(hass, domain, config), domain
             automations = []
             for path in sorted((ROOT / 'config/automations').glob('seguridad_alarma_*.yaml')):
                 automations.extend(yaml.load_yaml(str(path)))
+            use_camera_fixture(automations, cameras)
             config['automation'] = automations
             assert await async_setup_component(hass, 'automation', config)
 
@@ -109,7 +149,7 @@ async def run():
                 hass.states.async_set(entity.entity_id, 'off', {'friendly_name': name, 'device_class': device_class})
                 return entity.entity_id
 
-            for camera in yaml.load_yaml(str(ROOT / 'config/seguridad/camaras.yaml')).values():
+            for camera in cameras.values():
                 control = camera.get('detection_control')
                 if control and control.startswith('switch.'):
                     hass.states.async_set(control, 'off')
@@ -325,7 +365,7 @@ async def run():
                     hass.bus.async_fire('folder_watcher', {'event_type': event_type, 'path': path})
 
             async def wait_for_reservations(count):
-                # Wait for routing/eligibility to finish, not the 15-second upload delay.
+                # Wait for routing/eligibility to finish before uploads complete.
                 async with asyncio.timeout(5):
                     while len(hass.states.get('sensor.alarma_archivos').attributes.get('entries', {})) < count:
                         await asyncio.sleep(0.01)
@@ -363,8 +403,8 @@ async def run():
             await hass.async_block_till_done()
             assert {Path(p).name for p in prepared_paths} == {'interior.mkv', 'good.mkv', 'failed.mkv', 'salon_alert.mkv'}, prepared_paths
             assert len(prepared_at) == 4, prepared_at
-            assert all(t - started >= 14.9 for t in prepared_at), prepared_at
-            assert delivered_at and all(t - started >= 14.9 for t in delivered_at), delivered_at
+            assert all(t - started >= UPLOAD_DELAY - 0.1 for t in prepared_at), prepared_at
+            assert delivered_at and all(t - started >= UPLOAD_DELAY - 0.1 for t in delivered_at), delivered_at
             videos = [m for m in messages if m.get('file', '').endswith('.mp4')]
             assert len([m for m in messages if m.get('file', '').endswith('.jpg')]) == 1, messages
             assert len(videos) == 3 and {m['caption'] for m in videos} == {'🚨 Movimiento detectado: Cámara recibidor', '🚨 Movimiento detectado: caseta', '🚨 Movimiento detectado: Cámara salón'}, messages

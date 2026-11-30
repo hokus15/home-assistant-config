@@ -1,0 +1,56 @@
+# Controlled topology for diagnosis scenarios; deployment wiring is tested separately.
+cocina:
+  nombre: Enchufes de cocina
+  grupo: superior
+  minimo: 2
+  equipos:
+    switch.cocina_nevera: Nevera
+    switch.cocina_congelador: Congelador
+piscina:
+  nombre: Piscina
+  grupo: inferior
+  minimo: 2
+  equipos:
+    switch.piscina_depuradora: Depuradora
+    switch.piscina_iluminacion: Iluminación de piscina
+    switch.piscina_medidor_consumo: Medidor de piscina
+lavadora:
+  nombre: Lavadora
+  grupo: inferior
+  minimo: 1
+  equipos:
+    switch.coladuria_lavadora: Enchufe de lavadora
+secadora:
+  nombre: Secadora
+  grupo: inferior
+  minimo: 1
+  equipos:
+    switch.coladuria_secadora: Enchufe de secadora
+lavavajillas:
+  nombre: Lavavajillas
+  grupo: inferior
+  minimo: 1
+  equipos:
+    switch.cocina_lavavajillas: Enchufe de lavavajillas
+cargador_ev:
+  nombre: Cargador del coche
+  grupo: inferior
+  minimo: 1
+  equipos:
+    switch.coladuria_cargador_ev: Controlador del cargador del coche
+aire_planta_baja:
+  nombre: Aire acondicionado planta baja
+  grupo: inferior
+  minimo: 1
+  numerico: true
+  equipos:
+    sensor.climatizacion_planta_baja_aire_acondicionado_total_potencia: Shelly EM
+      del aire de planta baja
+aire_primera_planta:
+  nombre: Aire acondicionado primera planta
+  grupo: inferior
+  minimo: 1
+  numerico: true
+  equipos:
+    sensor.climatizacion_primera_planta_aire_acondicionado_potencia: Shelly EM del
+      aire de primera planta

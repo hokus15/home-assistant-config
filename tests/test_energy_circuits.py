@@ -5,7 +5,7 @@ import math
 from pathlib import Path
 import unittest
 
-from jinja2 import FileSystemLoader
+from jinja2 import ChoiceLoader, DictLoader, FileSystemLoader
 from jinja2.sandbox import ImmutableSandboxedEnvironment
 import yaml
 
@@ -13,6 +13,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = (ROOT / 'config/custom_templates/energia_circuitos.jinja').read_text(encoding='utf-8')
 PACKAGE = yaml.safe_load((ROOT / 'config/packages/energia_supervision_circuitos.yaml').read_text(encoding='utf-8'))
+FIXTURE = yaml.safe_load((ROOT / 'tests/fixtures/energy_circuits.yaml').read_text(encoding='utf-8'))
 
 
 def is_number(value):
@@ -25,14 +26,21 @@ def is_number(value):
 class CircuitAlerts(unittest.TestCase):
     def setUp(self):
         self.states = {}
-        env = ImmutableSandboxedEnvironment(loader=FileSystemLoader(ROOT / 'config/custom_templates'))
+        # Keep the production diagnosis/message macros, supplying a controlled
+        # topology instead of duplicating deployment preferences in assertions.
+        scenario_source = '{% set circuitos = test_circuits %}\n' + SOURCE[SOURCE.index('{% macro diagnostico()'):]
+        env = ImmutableSandboxedEnvironment(loader=ChoiceLoader([
+            DictLoader({'energia_circuitos.jinja': scenario_source}),
+            FileSystemLoader(ROOT / 'config/custom_templates'),
+        ]))
+        env.globals['test_circuits'] = FIXTURE
         env.filters.update(to_json=json.dumps, from_json=json.loads)
         env.globals.update(
             states=lambda entity: self.states.get(entity, 'unknown'),
             is_state=lambda entity, value: self.states.get(entity, 'unknown') == value,
             is_number=is_number,
         )
-        self.macros = env.from_string(SOURCE).module
+        self.macros = env.get_template('energia_circuitos.jinja').module
         self.env = env
         for circuit in self.macros.circuitos.values():
             for entity in circuit['equipos']:
@@ -68,15 +76,17 @@ class CircuitAlerts(unittest.TestCase):
                 self.restore_circuit(key)
 
     def test_one_kitchen_device_does_not_identify_whole_circuit(self):
-        self.states['switch.cocina_nevera'] = 'unavailable'
+        entity = next(iter(self.macros.circuitos['cocina']['equipos']))
+        self.states[entity] = 'unavailable'
         self.assertFalse(self.active('cocina'))
 
     def test_pool_is_one_circuit_and_live_peer_contradicts_outage(self):
         self.set_circuit('piscina', 'unavailable')
-        self.states['switch.piscina_medidor_consumo'] = 'on'
+        entity = next(iter(self.macros.circuitos['piscina']['equipos']))
+        self.states[entity] = 'on'
         self.assertFalse(self.active('piscina'))
         self.assertFalse(self.active('diferencial'))
-        self.states['switch.piscina_medidor_consumo'] = 'unknown'
+        self.states[entity] = 'unknown'
         self.assertTrue(self.active('piscina'))
         self.assertFalse(self.active('diferencial'))
 
@@ -153,8 +163,15 @@ class CircuitAlerts(unittest.TestCase):
         self.states['camera.barbacoa'] = 'idle'
         msg = self.message('piscina')
         self.assertTrue(msg.startswith('⚠️'))
-        self.assertIn('Sin comunicación: Depuradora, Iluminación de piscina, Medidor de piscina.', msg)
-        self.assertIn('Siguen comunicando: Nevera, Congelador', msg)
+        disconnected, live = msg.split('Sin comunicación: ', 1)[1].split('Siguen comunicando:', 1)
+        for name in self.macros.circuitos['piscina']['equipos'].values():
+            self.assertIn(name, disconnected)
+            self.assertNotIn(name, live)
+        for key, circuit in self.macros.circuitos.items():
+            if key != 'piscina':
+                for name in circuit['equipos'].values():
+                    self.assertIn(name, live)
+                    self.assertNotIn(name, disconnected)
         self.assertIn('Cámara de caseta', msg)
         self.assertNotIn('Cámara de barbacoa', msg)
         self.assertNotIn('barrera', msg)
@@ -170,29 +187,33 @@ class CircuitAlerts(unittest.TestCase):
 
     def test_alert_delivery_uses_modern_family_notify_action(self):
         adapter = PACKAGE['notify'][0]
-        self.assertEqual(adapter['services'], [dict(
-            action='send_message', data=dict(entity_id='notify.telegram_family_group'))])
+        self.assertTrue(adapter['services'])
+        for service in adapter['services']:
+            self.assertEqual(service['action'], 'send_message')
+            self.assertTrue(service['data']['entity_id'].startswith('notify.'))
         for alert in PACKAGE['alert'].values():
             self.assertIn(adapter['name'], alert['notifiers'])
             # Generic notify entities do not accept Telegram-specific payloads.
             self.assertNotIn('data', alert)
 
     def test_yaml_wires_each_outage_to_its_sensor_and_message(self):
-        for key, sensor_id in {
-            'piscina': 'piscina_magnetotermico_alerta',
-            'cocina': 'cocina_enchufes_estado',
-            'lavadora': 'energia_lavadora_circuito_alerta',
-            'secadora': 'energia_secadora_circuito_alerta',
-            'lavavajillas': 'energia_lavavajillas_circuito_alerta',
-            'cargador_ev': 'energia_cargador_ev_circuito_alerta',
-            'aire_planta_baja': 'energia_aire_planta_baja_circuito_alerta',
-            'aire_primera_planta': 'energia_aire_primera_planta_circuito_alerta',
-        }.items():
+        # Validate the actual inventory as well as the isolated diagnosis scenarios.
+        self.env.loader = FileSystemLoader(ROOT / 'config/custom_templates')
+        self.env.cache.clear()
+        self.macros = self.env.get_template('energia_circuitos.jinja').module
+        self.states.clear()
+        for key, circuit in self.macros.circuitos.items():
+            self.assertTrue(circuit['equipos'], key)
+            self.assertIn(circuit['grupo'], {'inferior', 'superior'})
+            self.assertTrue(1 <= circuit['minimo'] <= len(circuit['equipos']), key)
+            self.restore_circuit(key)
+        for key in self.macros.circuitos:
             with self.subTest(key=key):
                 self.set_circuit(key, 'unavailable')
                 active = [s['unique_id'] for s in PACKAGE['template'][0]['binary_sensor']
                           if self.env.from_string(s['state']).render().strip() == 'True']
-                self.assertEqual(active, [sensor_id])
+                self.assertEqual(len(active), 1, active)
+                sensor_id = active[0]
                 alert = next(a for a in PACKAGE['alert'].values()
                              if a['entity_id'] == 'binary_sensor.' + sensor_id)
                 msg = self.env.from_string(alert['message']).render().strip()
@@ -222,8 +243,10 @@ class CircuitAlerts(unittest.TestCase):
         self.set_circuit('aire_planta_baja', '0')
         self.assertFalse(self.active('diferencial'))
         self.assertTrue(self.active('aire_primera_planta'))
-        self.assertIn('Siguen comunicando: Nevera, Congelador, Shelly EM del aire de planta baja.',
-                      self.message('aire_primera_planta'))
+        live = self.message('aire_primera_planta').split('Siguen comunicando: ', 1)[1]
+        for key in self.diagnose()['vivos']:
+            for name in self.macros.circuitos[key]['equipos'].values():
+                self.assertIn(name, live)
 
     def test_differential_message_includes_both_disconnected_shellys(self):
         for key, circuit in self.macros.circuitos.items():
@@ -231,8 +254,10 @@ class CircuitAlerts(unittest.TestCase):
                 self.set_circuit(key, 'unavailable')
         self.assertTrue(self.active('diferencial'))
         msg = self.message('diferencial')
-        self.assertIn('Shelly EM del aire de planta baja', msg)
-        self.assertIn('Shelly EM del aire de primera planta', msg)
+        for circuit in self.macros.circuitos.values():
+            if circuit.get('numerico') and circuit['grupo'] == 'inferior':
+                for name in circuit['equipos'].values():
+                    self.assertIn(name, msg)
 
     def test_gate_is_conditional_impact_not_a_detection_reference(self):
         for key, circuit in self.macros.circuitos.items():

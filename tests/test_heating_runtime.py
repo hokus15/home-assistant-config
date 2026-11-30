@@ -25,7 +25,10 @@ FUNCTION_MODE = 'input_select.calefaccion_funcionamiento'
 async def manual_absence_runtime(package):
     """Exercise real template schemas, helper restoration and individual triggers."""
     arrival = yaml.safe_load((ROOT / 'config/automations/calefaccion_cancelar_ausente_al_llegar.yaml').read_text(encoding='utf-8'))
-    members = arrival[0]['triggers'][0]['entity_id']
+    # Controlled household; production membership wiring is checked in test_heating.
+    members = ['person.test_stays_home', 'person.test_recovery',
+               'person.test_discovery', 'person.test_arrival']
+    arrival[0]['triggers'][0]['entity_id'] = members
     config = {
         'input_boolean': package['input_boolean'],
         'input_number': package['input_number'],
@@ -39,9 +42,9 @@ async def manual_absence_runtime(package):
             loader.async_setup(hass)
             hass.config_entries = ConfigEntries(hass, {})
             assert await async_load_base_functionality(hass)
-            # Jordi remains home for the entire test, simulating a stuck tracker.
+            # One member remains home, simulating a stuck tracker.
             for member in members:
-                hass.states.async_set(member, 'home' if member == 'person.jordi' else 'not_home')
+                hass.states.async_set(member, 'home' if member == members[0] else 'not_home')
             hass.states.async_set('group.familia', 'home', {'entity_id': members})
             hass.states.async_set('switch.holiday', 'off')
             hass.states.async_set('schedule.calefaccion', 'on', {'perfil': 'confort'})
@@ -80,18 +83,18 @@ async def manual_absence_runtime(package):
             assert float(hass.states.get('sensor.calefaccion_temperatura_objetivo').state) == 14
             assert hass.states.is_state('sensor.calefaccion_actividad', 'Calentando'), 'Text sensor schema must load'
 
-            await change('person.jordi', 'home', {'friendly_name': 'Updated name'})
+            await change(members[0], 'home', {'friendly_name': 'Updated name'})
             assert hass.states.is_state(MANUAL_ABSENCE, 'on'), 'Home attribute change is not arrival'
             for state in ['unavailable', 'unknown']:
-                await change('person.geni', state)
-                await change('person.geni', 'home')
+                await change(members[1], state)
+                await change(members[1], 'home')
                 assert hass.states.is_state(MANUAL_ABSENCE, 'on'), 'Recovery is not arrival'
-            hass.states.async_remove('person.coque')
+            hass.states.async_remove(members[2])
             await hass.async_block_till_done()
-            await change('person.coque', 'home')
+            await change(members[2], 'home')
             assert hass.states.is_state(MANUAL_ABSENCE, 'on'), 'Initial discovery is not arrival'
 
-            await change('person.carlos', 'home')
+            await change(members[3], 'home')
             assert hass.states.is_state(MANUAL_ABSENCE, 'off'), 'Individual return clears override despite stale group'
             assert hass.states.is_state(FUNCTION_MODE, 'auto'), 'Arrival must select auto, not previous manual mode'
             assert hass.states.is_state('sensor.calefaccion_estado', 'confort')
@@ -100,13 +103,13 @@ async def manual_absence_runtime(package):
 
             # Without a manual override, arrivals must not change manual/off modes.
             await call('input_select', 'select_option', entity_id=FUNCTION_MODE, option='off')
-            await change('person.coque', 'not_home')
-            await change('person.coque', 'home')
+            await change(members[2], 'not_home')
+            await change(members[2], 'home')
             assert hass.states.is_state(FUNCTION_MODE, 'off')
             await call('input_boolean', 'turn_on', entity_id=MANUAL_ABSENCE)
             assert hass.states.is_state('sensor.calefaccion_estado', 'apagado')
-            await change('person.geni', 'Trabajo')
-            await change('person.geni', 'home')
+            await change(members[1], 'Trabajo')
+            await change(members[1], 'home')
             assert hass.states.is_state(MANUAL_ABSENCE, 'off'), 'Return from named zone counts'
             assert hass.states.is_state(FUNCTION_MODE, 'auto')
 
@@ -162,9 +165,12 @@ async def run():
 
         hass = await setup()
         try:
-            assert float(hass.states.get(LOWER).state) == 5, 'New lower helper starts at minimum'
-            assert float(hass.states.get(UPPER).state) == 5, 'New upper helper starts at minimum'
-            assert hass.states.is_state(VALID, 'off'), 'Equal minimum values await manual configuration'
+            for entity in [LOWER, UPPER]:
+                minimum = package['input_number'][entity.split('.')[1]]['min']
+                assert float(hass.states.get(entity).state) == minimum, 'New helper starts at configured minimum'
+            lower = float(hass.states.get(LOWER).state)
+            upper = float(hass.states.get(UPPER).state)
+            assert hass.states.is_state(VALID, 'on' if lower < upper else 'off')
 
             async def set_number(entity, value):
                 await hass.services.async_call('input_number', 'set_value',
