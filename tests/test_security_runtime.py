@@ -37,19 +37,6 @@ def use_camera_fixture(value, cameras):
             use_camera_fixture(child, cameras)
 
 
-def notify_actions(value):
-    """Discover local notification destinations without fixing household names."""
-    if isinstance(value, dict):
-        action = value.get('action', '')
-        if isinstance(action, str) and action.startswith('notify.'):
-            yield action.split('.', 1)[1]
-        for child in value.values():
-            yield from notify_actions(child)
-    elif isinstance(value, list):
-        for child in value:
-            yield from notify_actions(child)
-
-
 async def run():
     with tempfile.TemporaryDirectory() as directory:
         hass = HomeAssistant(directory)
@@ -57,6 +44,7 @@ async def run():
         dt_util.set_default_time_zone(dt_util.get_time_zone('Europe/Madrid'))
         shutil.copytree(ROOT / 'config/custom_templates', Path(directory) / 'custom_templates')
         messages = []
+        announcements = []
         prepared_at = []
         prepared_paths = []
         delivered_at = []
@@ -93,9 +81,8 @@ async def run():
             for entity in [ids] if isinstance(ids, str) else ids:
                 hass.states.async_set(entity, 'on' if call.service == 'turn_on' else 'off')
 
-        async def local_notify(call):
-            # Speaker announcements are separate from Telegram assertions.
-            pass
+        async def notify_speaker(call):
+            announcements.append(dict(call.data))
 
         try:
             loader.async_setup(hass)
@@ -126,8 +113,7 @@ async def run():
             old_scripts = yaml.load_yaml(str(ROOT / 'config/scripts.yaml'))
             for name in ['alarm_disarm_telegram', 'alarm_disarm_telegram_temporary', 'goto_sleep']:
                 config['script'][name] = old_scripts[name]
-            for service in set(notify_actions(config)):
-                hass.services.async_register('notify', service, local_notify)
+            hass.services.async_register('notify', 'recibidor', notify_speaker)
             for domain in ['input_boolean', 'input_datetime', 'template', 'alarm_control_panel', 'script']:
                 assert await async_setup_component(hass, domain, config), domain
             automations = []
@@ -184,6 +170,8 @@ async def run():
 
             unsubscribe = hass.bus.async_listen('call_service', capture_service)
             messages.clear()
+            hass.states.async_set('input_boolean.notificaciones_altavoces_silencio_activo', 'on')
+            announcements.clear()
             await hass.services.async_call('script', 'goto_sleep', {}, blocking=True)
             await hass.async_block_till_done()
             unsubscribe()
@@ -200,6 +188,8 @@ async def run():
             assert c['mode'] == 'armed_night', c
             assert hass.states.get('alarm_control_panel.home').state == 'armed_night'
             assert sum('Alarma armada en modo noche.' in m.get('message', '') for m in messages) == 1, messages
+            assert len(announcements) == 1, announcements
+            assert 'Alarma armada en modo noche.' in announcements[0]['message'], announcements
             assert not any('Movimiento existente' in m.get('message', '') for m in messages), messages
             # Arming reports open windows, but not motion already present.
             assert any('Ventana ya abierta' in m.get('message', '') for m in messages), messages

@@ -1,0 +1,38 @@
+recorder:
+  include:
+    entities:
+      - input_boolean.notificaciones_altavoces_silencio_activo
+
+script:
+  notificaciones_altavoces_anunciar:
+    alias: Notificaciones - Anunciar por altavoz
+    mode: parallel
+    fields:
+      altavoz:
+        name: Altavoz
+        required: true
+        selector:
+          entity:
+            filter:
+              - domain: media_player
+      message:
+        name: Mensaje
+        required: true
+        selector:
+          text:
+      cache:
+        name: Guardar audio en caché
+        default: true
+        selector:
+          boolean:
+    sequence:
+      - condition: state
+        entity_id: input_boolean.notificaciones_altavoces_silencio_activo
+        state: "off"
+      - action: tts.speak
+        target:
+          entity_id: tts.home_assistant_cloud
+        data:
+          media_player_entity_id: "{{ altavoz }}"
+          message: "{{ message }}"
+          cache: "{{ cache | default(true) }}"

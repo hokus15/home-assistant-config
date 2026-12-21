@@ -105,9 +105,9 @@ google_home_good_morning:
 speech_parte_meteorologico:
   alias: "[Google Home] Parte meteorológico"
   sequence:
-    - action: tts.cloud_say
-      entity_id: media_player.recibidor
-      data_template:
+    - action: script.notificaciones_altavoces_anunciar
+      data:
+        altavoz: media_player.recibidor
         message: >
           La temperatura exterior es de {{ states("sensor.jardin_temperatura") | replace("."," con ") }} grados
           y una humedad del {{ states("sensor.jardin_humedad") }} %.
@@ -119,9 +119,9 @@ speech_parte_meteorologico:
 speech_parte_meteorologico_corto:
   alias: "[Google Home] Parte meteorológico corto"
   sequence:
-    - action: tts.cloud_say
-      entity_id: media_player.recibidor
-      data_template:
+    - action: script.notificaciones_altavoces_anunciar
+      data:
+        altavoz: media_player.recibidor
         message: >
           La temperatura exterior es de {{ states("sensor.jardin_temperatura") | replace("."," con ") }} grados.
         cache: false
@@ -129,9 +129,9 @@ speech_parte_meteorologico_corto:
 chores:
   alias: "[Google Home] Quien saca la basura"
   sequence:
-    - action: tts.cloud_say
-      entity_id: media_player.recibidor
-      data_template:
+    - action: script.notificaciones_altavoces_anunciar
+      data:
+        altavoz: media_player.recibidor
         message: >
           {% if now().strftime('%a') != "Sat" %}
             {{['La suerte está echada.',
@@ -162,9 +162,9 @@ presence_leave_home:
   sequence:
     - delay:
         seconds: 1
-    - action: tts.cloud_say
-      entity_id: media_player.recibidor
-      data_template:
+    - action: script.notificaciones_altavoces_anunciar
+      data:
+        altavoz: media_player.recibidor
         message: >
           {% set incidence = false %}
           {%- if is_state("binary_sensor.cocina_puerta_porche", "on") %}{% set incidence = true %}Puerta de la cocina abierta. {% endif %}

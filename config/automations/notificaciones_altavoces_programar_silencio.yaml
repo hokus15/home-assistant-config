@@ -1,0 +1,24 @@
+- id: notificaciones_altavoces_programar_silencio
+  alias: Notificaciones - Programar silencio de altavoces
+  triggers:
+    - trigger: time
+      at:
+        - "23:00:00"
+        - "09:00:00"
+    - trigger: homeassistant
+      event: start
+    - trigger: event
+      event_type: automation_reloaded
+  actions:
+    - if:
+        - condition: time
+          after: "23:00:00"
+          before: "09:00:00"
+      then:
+        - action: input_boolean.turn_on
+          target:
+            entity_id: input_boolean.notificaciones_altavoces_silencio_activo
+      else:
+        - action: input_boolean.turn_off
+          target:
+            entity_id: input_boolean.notificaciones_altavoces_silencio_activo
