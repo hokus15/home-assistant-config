@@ -3,6 +3,18 @@ recorder:
     entities:
       - input_boolean.notificaciones_altavoces_silencio_activo
 
+# Alert only calls notify services. The announcement automation handles these calls.
+notify:
+  - platform: group
+    name: notificaciones_alertas_altavoz_recibidor
+    services: []
+  - platform: group
+    name: notificaciones_alertas_altavoz_despacho
+    services: []
+  - platform: group
+    name: notificaciones_alertas_altavoz_suite
+    services: []
+
 script:
   notificaciones_altavoces_anunciar:
     alias: Notificaciones - Anunciar por altavoz

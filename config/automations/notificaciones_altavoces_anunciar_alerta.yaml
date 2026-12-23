@@ -1,0 +1,30 @@
+- id: notificaciones_altavoces_anunciar_alerta
+  alias: Notificaciones - Anunciar alerta por altavoz
+  mode: parallel
+  triggers:
+    - trigger: event
+      event_type: call_service
+      event_data:
+        domain: notify
+        service: notificaciones_alertas_altavoz_recibidor
+      variables:
+        altavoz: media_player.recibidor
+    - trigger: event
+      event_type: call_service
+      event_data:
+        domain: notify
+        service: notificaciones_alertas_altavoz_despacho
+      variables:
+        altavoz: media_player.home_assistant_voice_094eda_media_player
+    - trigger: event
+      event_type: call_service
+      event_data:
+        domain: notify
+        service: notificaciones_alertas_altavoz_suite
+      variables:
+        altavoz: media_player.despertador
+  actions:
+    - action: script.notificaciones_altavoces_anunciar
+      data:
+        altavoz: "{{ altavoz }}"
+        message: "{{ trigger.event.data.service_data.message }}"

@@ -39,8 +39,8 @@ alert:
         - "Cerrar:/switch.turn_on#switch.entrada_barrera"
         - "Enterado:/alert.turn_off#alert.entrada_barrera_abierta"
     notifiers:
-      - recibidor
-      - despacho
+      - notificaciones_alertas_altavoz_recibidor
+      - notificaciones_alertas_altavoz_despacho
       - telegram_hokusphone
 
   energy_waste_alert:
@@ -58,9 +58,9 @@ alert:
       inline_keyboard:
         - "Enterado:/alert.turn_off#alert.energy_waste_alert"
     notifiers:
-      - recibidor
-      - suite
-      - despacho
+      - notificaciones_alertas_altavoz_recibidor
+      - notificaciones_alertas_altavoz_suite
+      - notificaciones_alertas_altavoz_despacho
       - telegram_hokusphone
 
   piscina_depuradora_encendida:
@@ -76,8 +76,8 @@ alert:
         - "Apagar:/switch.turn_off#switch.piscina_depuradora"
         - "Enterado:/alert.turn_off#alert.piscina_depuradora_encendida"
     notifiers:
-      - recibidor
-      - despacho
+      - notificaciones_alertas_altavoz_recibidor
+      - notificaciones_alertas_altavoz_despacho
       - telegram_hokusphone
 
   piscina_temperatura_agua_estimada:
